@@ -62,7 +62,7 @@ class Dictionary {
                 "peutetre", "peut-être", "toutafait", "tout à fait", "tantpis", "tant pis", "atout", "à tout",
                 "apluss", "à plus", "aplus", "à plus", "ademain", "à demain", "bonnenuit", "bonne nuit", "jtaime", "je t'aime",
                 "jtm", "jtm", "audela", "au-delà", "cestca", "c'est ça", "ya", "y a", "ptetre", "peut-être", "aujourdui", "aujourd'hui",
-                "aujourdhui", "aujourd'hui", "quoique", "quoique", "dailleurs", "d'ailleurs", "cad", "c.-à-d.", "sil", "s'il"};
+                "aujourdhui", "aujourd'hui", "quoique", "quoique", "dailleurs", "d'ailleurs", "cad", "c.-à-d.", "sil", "s'il", "enfaite", "en fait", "enfete", "en fait", "aparament", "apparemment", "malgres", "malgré"};
         for (int i = 0; i < p.length; i += 2) PHRASES.put(p[i], p[i + 1]);
     }
     private byte[] bloom;
@@ -301,7 +301,7 @@ class Dictionary {
         Integer direct = byKey.get(k);
         Integer self = exact.get(lw);
         if (direct != null && !words[direct].equals(lw)
-                && (self == null ? (!inLexicon(lw) || freq[direct] > 0.5f) : freq[direct] > freq[self] + (enOnly != null && enOnly.get(self) ? 0.3f : 0.1f))) return words[direct];
+                && (self == null ? (!inLexicon(lw) || freq[direct] > 0.3f) : freq[direct] > freq[self] + (enOnly != null && enOnly.get(self) ? 0.3f : 0.1f))) return words[direct];
         int apo = Math.max(word.lastIndexOf('\''), word.lastIndexOf('’'));
         String headL = apo > 0 ? lw.substring(0, apo) : "";
         boolean elisionHead = apo > 0 && java.util.Arrays.asList("c", "d", "j", "l", "m", "n", "s", "t", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu", "presqu", "aujourd").contains(headL);
@@ -310,8 +310,12 @@ class Dictionary {
             String c = correct(word.substring(apo + 1));
             return c == null ? null : word.substring(0, apo + 1) + c;
         }
-        if (isValid(word)) return null;
-        String el = elide(lw);
+        boolean bloomOnly = false;
+        if (isValid(word)) {
+            if (exact.containsKey(lw) || !latin || word.length() > 7) return null;
+            bloomOnly = true;
+        }
+        String el = bloomOnly ? null : elide(lw);
         boolean vowel = false;
         for (int i = 0; i < k.length(); i++) if ("aeiouy".indexOf(k.charAt(i)) >= 0) vowel = true;
         useTouches = touches != null && touchCenters != null && !touchCenters.isEmpty() && touches.size() == k.length() && touchKeyW > 0;
@@ -343,6 +347,10 @@ class Dictionary {
         if (el != null) {
             Integer er = byKey.get(norm(el.substring(el.indexOf('\'') + 1)));
             if (!(bd <= 0.5f && er != null && freq[best] >= Math.min(0.55f, freq[er] - 0.05f))) { lastConfident = true; return el; }
+        }
+        if (bloomOnly) {
+            lastConfident = best >= 0 && bd <= 0.6f && freq[best] >= 0.5f && secondScore - bestScore > 0.12f && keys[best].length() >= len;
+            return lastConfident ? words[best] : null;
         }
         String split = k.equals(lw.replace("'", "").replace("’", "").replace("-", "")) ? split(lw) : null;
         if (best < 0) { if (split != null) lastConfident = true; return split; }
