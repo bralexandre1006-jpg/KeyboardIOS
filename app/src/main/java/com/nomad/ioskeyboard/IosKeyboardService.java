@@ -95,6 +95,47 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     private android.hardware.SensorEventListener shakeListener;
     private long lastShake, lastShakeAction;
 
+    private String editOrig, lastFixFrom, lastFixTo, tapWord;
+
+    /** Learns "typo -> fixed" from the user's own corrections; added to "Mes corrections" once confirmed. */
+    private void learnFix(String typo, String fixed) {
+        if (typo == null || fixed == null) return;
+        String t = typo.toLowerCase().replace('’', '\''), f = fixed.toLowerCase().replace('’', '\'');
+        if (t.length() < 3 || t.equals(f) || shortcuts.containsKey(t)) return;
+        if (Dictionary.lev(Dictionary.norm(t), Dictionary.norm(f)) > Math.max(1, t.length() / 3)) return;
+        if (!f.contains(" ") && !dict.isValid(f)) return;
+        android.content.SharedPreferences p = Prefs.get(this);
+        StringBuilder out = new StringBuilder();
+        int c = 1;
+        for (String line : p.getString("fix_counts", "").split("\n")) {
+            String[] x = line.split("\t");
+            if (x.length != 3) continue;
+            if (x[0].equals(t) && x[1].equals(f)) { c = Integer.parseInt(x[2]) + 1; continue; }
+            out.append(line).append('\n');
+        }
+        int need = dict.isValid(t) ? 2 : 1;
+        android.content.SharedPreferences.Editor e = p.edit();
+        if (c >= need) {
+            String list = Prefs.str(this, Prefs.CORR_LIST).trim();
+            e.putString(Prefs.CORR_LIST, (list.isEmpty() ? "" : list + "\n") + t + "\t" + f);
+            e.putString("fix_auto", p.getString("fix_auto", "") + t + "\n");
+        } else out.append(t).append('\t').append(f).append('\t').append(c).append('\n');
+        e.putString("fix_counts", out.toString()).apply();
+        if (c >= need) loadShortcuts();
+    }
+
+    private void unlearnFix(String typo) {
+        String t = typo.toLowerCase().replace('’', '\'');
+        android.content.SharedPreferences p = Prefs.get(this);
+        String auto = "\n" + p.getString("fix_auto", "");
+        if (!auto.contains("\n" + t + "\n")) return;
+        StringBuilder l = new StringBuilder();
+        for (String line : Prefs.str(this, Prefs.CORR_LIST).split("\n"))
+            if (!line.toLowerCase().startsWith(t + "\t") && !line.isEmpty()) l.append(line).append('\n');
+        p.edit().putString(Prefs.CORR_LIST, l.toString().trim()).putString("fix_auto", auto.replace("\n" + t + "\n", "\n").substring(1)).apply();
+        loadShortcuts();
+    }
+
     private void loadShortcuts() {
         shortcuts.clear();
         for (String key : Prefs.bool(this, Prefs.SHORTCUTS) ? new String[]{Prefs.CORR_LIST, Prefs.SHORTCUT_LIST} : new String[]{Prefs.CORR_LIST})
@@ -472,6 +513,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         while (te < af.length() && wordChar(af.charAt(te))) te++;
         if (te > 0 && selStart == selEnd) {
             final String full = word + af.substring(0, te);
+            tapWord = full;
             final int nb = word.length(), na = te;
             final int gen = sugGen;
             keyboard.setSuggestions(new String[3], -1);
@@ -664,9 +706,11 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
                 String typed = currentWord();
                 boolean corrected = applyCorrection();
                 if (!corrected) revertOriginal = null;
-                else noCapAfter = revertCorrected;
+                else { noCapAfter = revertCorrected; lastFixFrom = typed; lastFixTo = revertCorrected; }
                 learnWord(corrected ? revertCorrected : typed);
+                if (editOrig != null) learnFix(editOrig, corrected ? revertCorrected : typed);
             }
+            editOrig = null;
             ic.commitText(" ", 1);
             lastSpaceTime = now;
         }
@@ -707,11 +751,22 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
             ic.commitText(revertOriginal, 1);
             ic.endBatchEdit();
             dict.addWord(revertOriginal);
+            unlearnFix(revertOriginal);
             revertOriginal = null;
+            editOrig = null;
             afterEdit();
             return;
         }
         revertOriginal = null;
+        if (editOrig == null) {
+            if (b.endsWith(" ")) {
+                String bw = wordAtEnd(b.substring(0, b.length() - 1));
+                if (!bw.isEmpty()) editOrig = bw.equals(lastFixTo) ? lastFixFrom : bw;
+            } else {
+                String cw = wordAtEnd(b);
+                if (cw.length() >= 3 && !dict.isValid(cw)) editOrig = cw;
+            }
+        }
         if (word) touches.clear();
         else if (!touches.isEmpty()) touches.remove(touches.size() - 1);
         int n;
@@ -759,6 +814,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
             else sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
         }
         revertOriginal = null;
+        editOrig = null;
         gestureWord = null;
         autoSpaced = false;
         afterEdit();
@@ -805,6 +861,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         if (s.isEmpty()) return;
         if (tapFix) {
             tapFix = false;
+            learnFix(tapWord, s);
             ic.beginBatchEdit();
             ic.deleteSurroundingText(tapBefore, tapAfter);
             ic.commitText(s, 1);
@@ -840,7 +897,9 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
             } else {
                 ic.deleteSurroundingText(word.length(), 0);
                 ic.commitText(s + " ", 1);
+                if (!dict.isValid(word)) learnFix(editOrig != null ? editOrig : word, s);
             }
+            editOrig = null;
             dict.learn(previousWord(b), i == 0 ? word : s);
         } else {
             String prefix = !b.isEmpty() && !Character.isWhitespace(b.charAt(b.length() - 1)) ? " " : "";
