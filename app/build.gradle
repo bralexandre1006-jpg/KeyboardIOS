@@ -31,8 +31,10 @@ android {
     }
     androidResources { noCompress 'txt', 'wav', 'bloom' }
     lint { checkReleaseBuilds false; abortOnError false }
+    packaging { resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/INDEX.LIST', 'META-INF/versions/**'] } }
 }
 
 dependencies {
     implementation 'com.google.mlkit:translate:17.0.3'
+    implementation 'com.anthropic:anthropic-java:3.3.0'
 }

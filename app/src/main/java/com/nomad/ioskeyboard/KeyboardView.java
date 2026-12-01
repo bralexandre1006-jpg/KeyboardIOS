@@ -41,6 +41,7 @@ public class KeyboardView extends View {
         void onMicOption(int index);
         void onHide();
         void onTranslateToggle();
+        void onFixToggle();
         void onTranslatePill(boolean longPress);
         void onTranslateApply();
         void onTranslateSend(int langIndex);
@@ -246,8 +247,9 @@ public class KeyboardView extends View {
     }
     private String builtIconPos = "top";
     private final Key iconGlobe = new Key(Key.GLOBE, "", "", 1f), iconMic = new Key(Key.MIC, "", "", 1f),
-            iconTr = new Key(Key.TRANSLATE, "", "", 1f), trPill = new Key(Key.TR_PILL, "", "", 1f), trTextKey = new Key(Key.TR_TEXT, "", "", 1f);
-    boolean showTrIcon, trEmoji, trReturn;
+            iconTr = new Key(Key.TRANSLATE, "", "", 1f), trPill = new Key(Key.TR_PILL, "", "", 1f), trTextKey = new Key(Key.TR_TEXT, "", "", 1f), iconFix = new Key(Key.FIX, "", "", 1f);
+    boolean showTrIcon, showFixIcon, trEmoji, trReturn;
+    String trHint = "Écrivez, la traduction s'affiche ici";
     private boolean trActive;
     String[] sendLangs = new String[0];
     private float listAnim = 1f;
@@ -360,13 +362,14 @@ public class KeyboardView extends View {
     private boolean topGlobe() { return "top".equals(iconPos) && showGlobe; }
     private boolean topMic() { return "top".equals(iconPos) && showMic; }
 
-    private boolean barIcons() { return (topGlobe() || topMic() || showTrIcon) && !searchMode && !trActive; }
+    private boolean barIcons() { return (topGlobe() || topMic() || showTrIcon || showFixIcon) && !searchMode && !trActive; }
 
     private List<Key> barIconList() {
         List<Key> l = new ArrayList<>();
         if (topGlobe()) l.add(iconGlobe);
         if (topMic()) l.add(iconMic);
         if (showTrIcon) l.add(iconTr);
+        if (showFixIcon) l.add(iconFix);
         return l;
     }
 
@@ -394,7 +397,7 @@ public class KeyboardView extends View {
         }
         text.setTextSize(Math.min(16 * d, unit * 0.4f));
         text.setColor(trText.isEmpty() ? t.subText : t.text);
-        String s0 = trText.isEmpty() ? "Écrivez, la traduction s'affiche ici" : trText;
+        String s0 = trText.isEmpty() ? trHint : trText;
         sugPaint.set(text);
         CharSequence e = TextUtils.ellipsize(s0, sugPaint, trTextKey.rect.width() - 12 * d, TextUtils.TruncateAt.START);
         text.setTextAlign(Paint.Align.RIGHT);
@@ -739,7 +742,7 @@ public class KeyboardView extends View {
                     text.setTypeface(Typeface.DEFAULT_BOLD);
                     text.setTextSize(unit * 0.36f);
                     text.setColor(t.text);
-                    c.drawText("文A", k.rect.centerX(), sugH * 0.52f - (text.descent() + text.ascent()) / 2, text);
+                    c.drawText(k == iconFix ? "✓" : "文A", k.rect.centerX(), sugH * 0.52f - (text.descent() + text.ascent()) / 2, text);
                     text.setTypeface(face);
                 }
             }
@@ -1751,6 +1754,7 @@ public class KeyboardView extends View {
                 else if (k.type == Key.CHAR) fire(k);
                 else if (k.type == Key.GLOBE) listener.onNextKeyboard();
                 else if (k.type == Key.TRANSLATE) listener.onTranslateToggle();
+                else if (k.type == Key.FIX) listener.onFixToggle();
                 else if (k.type == Key.TR_PILL) listener.onTranslatePill(false);
                 else if (k.type == Key.TR_TEXT) listener.onTranslateApply();
                 else if (k.type == Key.SPACE) listener.onSpace();
