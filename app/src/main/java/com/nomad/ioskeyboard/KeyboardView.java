@@ -41,12 +41,12 @@ public class KeyboardView extends View {
         void onMicOption(int index);
         void onHide();
         void onTranslateToggle();
-        void onFixToggle();
         void onTranslatePill(boolean longPress);
         void onTranslateApply();
         void onTranslateSend(int langIndex);
         void onTranslateTarget(String code);
         void onTranslateSendCode(String code);
+        void onFixSend();
     }
 
     static final int SHIFT_OFF = 0, SHIFT_ON = 1, SHIFT_LOCK = 2;
@@ -247,9 +247,8 @@ public class KeyboardView extends View {
     }
     private String builtIconPos = "top";
     private final Key iconGlobe = new Key(Key.GLOBE, "", "", 1f), iconMic = new Key(Key.MIC, "", "", 1f),
-            iconTr = new Key(Key.TRANSLATE, "", "", 1f), trPill = new Key(Key.TR_PILL, "", "", 1f), trTextKey = new Key(Key.TR_TEXT, "", "", 1f), iconFix = new Key(Key.FIX, "", "", 1f);
-    boolean showTrIcon, showFixIcon, trEmoji, trReturn;
-    String trHint = "Écrivez, la traduction s'affiche ici";
+            iconTr = new Key(Key.TRANSLATE, "", "", 1f), trPill = new Key(Key.TR_PILL, "", "", 1f), trTextKey = new Key(Key.TR_TEXT, "", "", 1f);
+    boolean showTrIcon, trEmoji, trReturn;
     private boolean trActive;
     String[] sendLangs = new String[0];
     private float listAnim = 1f;
@@ -362,14 +361,13 @@ public class KeyboardView extends View {
     private boolean topGlobe() { return "top".equals(iconPos) && showGlobe; }
     private boolean topMic() { return "top".equals(iconPos) && showMic; }
 
-    private boolean barIcons() { return (topGlobe() || topMic() || showTrIcon || showFixIcon) && !searchMode && !trActive; }
+    private boolean barIcons() { return (topGlobe() || topMic() || showTrIcon) && !searchMode && !trActive; }
 
     private List<Key> barIconList() {
         List<Key> l = new ArrayList<>();
         if (topGlobe()) l.add(iconGlobe);
         if (topMic()) l.add(iconMic);
         if (showTrIcon) l.add(iconTr);
-        if (showFixIcon) l.add(iconFix);
         return l;
     }
 
@@ -397,7 +395,7 @@ public class KeyboardView extends View {
         }
         text.setTextSize(Math.min(16 * d, unit * 0.4f));
         text.setColor(trText.isEmpty() ? t.subText : t.text);
-        String s0 = trText.isEmpty() ? trHint : trText;
+        String s0 = trText.isEmpty() ? "Écrivez, la traduction s'affiche ici" : trText;
         sugPaint.set(text);
         CharSequence e = TextUtils.ellipsize(s0, sugPaint, trTextKey.rect.width() - 12 * d, TextUtils.TruncateAt.START);
         text.setTextAlign(Paint.Align.RIGHT);
@@ -742,7 +740,7 @@ public class KeyboardView extends View {
                     text.setTypeface(Typeface.DEFAULT_BOLD);
                     text.setTextSize(unit * 0.36f);
                     text.setColor(t.text);
-                    c.drawText(k == iconFix ? "✓" : "文A", k.rect.centerX(), sugH * 0.52f - (text.descent() + text.ascent()) / 2, text);
+                    c.drawText("文A", k.rect.centerX(), sugH * 0.52f - (text.descent() + text.ascent()) / 2, text);
                     text.setTypeface(face);
                 }
             }
@@ -1576,11 +1574,11 @@ public class KeyboardView extends View {
 
     private final Runnable returnMenu = () -> {
         if (pState != ST_PRESS || pKey == null || pKey.type != Key.RETURN) return;
-        if (sendLangs.length == 0) return;
         int n = Math.min(sendLangs.length, 7);
-        MIC_ITEMS = new String[n];
-        micActions = new int[n];
-        for (int i = 0; i < n; i++) { MIC_ITEMS[i] = Translate.name(sendLangs[i]); micActions[i] = 30 + i; }
+        MIC_ITEMS = new String[n + 1];
+        micActions = new int[n + 1];
+        MIC_ITEMS[0] = "Corriger"; micActions[0] = 29;
+        for (int i = 0; i < n; i++) { MIC_ITEMS[i + 1] = Translate.name(sendLangs[i]); micActions[i + 1] = 30 + i; }
         openListMenu();
     };
 
@@ -1754,7 +1752,6 @@ public class KeyboardView extends View {
                 else if (k.type == Key.CHAR) fire(k);
                 else if (k.type == Key.GLOBE) listener.onNextKeyboard();
                 else if (k.type == Key.TRANSLATE) listener.onTranslateToggle();
-                else if (k.type == Key.FIX) listener.onFixToggle();
                 else if (k.type == Key.TR_PILL) listener.onTranslatePill(false);
                 else if (k.type == Key.TR_TEXT) listener.onTranslateApply();
                 else if (k.type == Key.SPACE) listener.onSpace();
@@ -1778,6 +1775,7 @@ public class KeyboardView extends View {
                 else if (m == 11) listener.onMic();
                 else if (m == 12) { menuOpen = true; menuPressed = -1; invalidate(); }
                 else if (m == 13) listener.onTranslateToggle();
+                else if (m == 29) listener.onFixSend();
                 else if (m >= 30) listener.onTranslateSendCode(sendLangs[m - 30]);
                 else if (m >= 20) listener.onTranslateSend(m - 20);
                 return;

@@ -314,7 +314,7 @@ public class SettingsActivity extends Activity {
         c.addView(pills(Prefs.TR_TARGET, new String[]{"en", "he", "tr", "ar", "es"}, new String[]{"EN", "HE", "TR", "AR", "ES"}));
         label(c, "ACCÈS");
         c.addView(rowCard(new String[][]{{"Traduire dans le menu 😊", Prefs.TR_EMOJI}, {"Icône 文A dans la barre", Prefs.TR_BAR},
-                {"Appui long sur Envoyer", Prefs.TR_RETURN}, {"Traduction en ligne (meilleure)", Prefs.TR_ONLINE}}));
+                {"Appui long sur Envoyer (corriger, traduire)", Prefs.TR_RETURN}, {"Traduction en ligne (meilleure)", Prefs.TR_ONLINE}}));
         label(c, "LANGUES À L'APPUI LONG SUR ENVOYER");
         c.addView(sendLangCard());
     }
@@ -323,30 +323,7 @@ public class SettingsActivity extends Activity {
         c.addView(noteView("Tes fautes habituelles, corrigées automatiquement à l'espace (ex : mas → pas)."));
         corrCard = card();
         c.addView(spaced(corrCard));
-        fillShortcuts();        label(c, "CORRECTION ET REFORMULATION");
-        c.addView(rowCard(new String[][]{{"Bouton ✓ dans la barre", Prefs.FIX_BAR}}));
-        c.addView(noteView("✓ corrige l'orthographe et la grammaire de tout le message (LanguageTool, en ligne). Touche la pastille pour passer en Pro, Amical ou Familier (Claude, avec ta clé API). Touche le texte proposé pour l'appliquer."));
-        LinearLayout kc = card();
-        TextView kb = link(Prefs.str(this, Prefs.CLAUDE_KEY).isEmpty() ? "+ Ajouter ma clé API Claude" : "Clé API Claude enregistrée ✓ (modifier)", Ui.GOLD);
-        kb.setOnClickListener(v -> {
-            EditText e = new EditText(this);
-            e.setHint("sk-ant-…");
-            e.setSingleLine(true);
-            e.setText(Prefs.str(this, Prefs.CLAUDE_KEY));
-            LinearLayout f = new LinearLayout(this);
-            f.setPadding(dp(20), dp(8), dp(20), 0);
-            f.addView(e, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Clé API Claude").setMessage("À créer sur console.anthropic.com (payant à l'usage, quelques centimes par mois).").setView(f)
-                    .setPositiveButton("Enregistrer", (dlg, w) -> {
-                        String k = e.getText().toString().trim();
-                        Prefs.get(this).edit().putString(Prefs.CLAUDE_KEY, k).apply();
-                        kb.setText(k.isEmpty() ? "+ Ajouter ma clé API Claude" : "Clé API Claude enregistrée ✓ (modifier)");
-                    })
-                    .setNegativeButton("Annuler", null).show();
-        });
-        kc.addView(kb);
-        c.addView(spaced(kc));
+        fillShortcuts();
     }
 
     private void pageShortcuts(LinearLayout c) {

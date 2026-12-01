@@ -289,14 +289,13 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         keyboard.quickMenu = Prefs.bool(this, Prefs.QUICK_MENU);
         keyboard.swipeClose = Prefs.bool(this, Prefs.SWIPE_CLOSE);
         keyboard.showTrIcon = Prefs.bool(this, Prefs.TR_BAR) && suggest;
-        keyboard.showFixIcon = Prefs.bool(this, Prefs.FIX_BAR) && suggest;
         keyboard.trEmoji = Prefs.bool(this, Prefs.TR_EMOJI) && suggest;
         keyboard.trReturn = Prefs.bool(this, Prefs.TR_RETURN) && suggest;
         Translate.online = Prefs.bool(this, Prefs.TR_ONLINE);
         java.util.List<String> sl = new java.util.ArrayList<>();
         for (String c : Prefs.str(this, Prefs.TR_SEND).split(",")) if (!c.trim().isEmpty() && !c.trim().equals(trSource())) sl.add(c.trim());
         keyboard.sendLangs = sl.toArray(new String[0]);
-        if (!restarting) { trMode = false; fixOn = false; keyboard.setTranslation(false, "", ""); }
+        if (!restarting) { trMode = false; keyboard.setTranslation(false, "", ""); }
         loadShortcuts();
         registerShake(Prefs.bool(this, Prefs.SHAKE_UNDO));
         keyboard.capsLockEnabled = Prefs.bool(this, Prefs.CAPS_LOCK);
@@ -797,7 +796,6 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
             String text = fieldText().trim();
             if (!text.isEmpty()) {
                 if (text.equals(trFor) && !trResult.isEmpty()) { replaceField(trResult); sendAction(); }
-                else if (fixOn) sendAction();
                 else Translate.translate(trSource(), Prefs.str(this, Prefs.TR_TARGET), text, (res, err) -> main.post(() -> {
                     if (res != null) replaceField(res);
                     sendAction();
@@ -1000,11 +998,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         return Prefs.str(this, Prefs.LANG).equals("en") ? "en" : "fr";
     }
 
-    private boolean fixOn;
-    private int fixMode;
-
     private String trLabel() {
-        if (fixOn) return Rewrite.MODES[fixMode];
         return trSource().toUpperCase() + " > " + Translate.name(Prefs.str(this, Prefs.TR_TARGET)).toUpperCase();
     }
 
@@ -1027,41 +1021,11 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
 
     private void requestTranslate() {
         main.removeCallbacks(trTask);
-        main.postDelayed(trTask, fixOn ? 1300 : 350);
-    }
-
-    private void doFix() {
-        String text = fieldText().trim();
-        if (text.isEmpty()) { trResult = ""; trFor = ""; keyboard.setTranslation(true, trLabel(), ""); return; }
-        if (text.equals(trFor)) return;
-        int gen = ++trGen;
-        keyboard.setTranslation(true, trLabel(), fixMode == 0 ? "Correction…" : "Reformulation…");
-        Rewrite.run(fixMode, Prefs.str(this, Prefs.CLAUDE_KEY), text, (res, err) -> main.post(() -> {
-            if (gen != trGen || !trMode || !fixOn) return;
-            if (res != null) { trResult = res; trFor = text; }
-            keyboard.setTranslation(true, trLabel(), res != null ? (res.equals(text) ? "✓ Aucune faute" : res) : err);
-            if (res != null && res.equals(text)) trResult = "";
-        }));
-    }
-
-    @Override
-    public void onFixToggle() {
-        boolean on = !(trMode && fixOn);
-        trMode = on; fixOn = on; trResult = ""; trFor = "";
-        if (on) {
-            keyboard.trHint = "Écrivez, la version corrigée s'affiche ici";
-            keyboard.setTranslation(true, trLabel(), "");
-            main.removeCallbacks(trTask);
-            main.post(trTask);
-        } else {
-            keyboard.setTranslation(false, "", "");
-            updateSuggestions();
-        }
+        main.postDelayed(trTask, 350);
     }
 
     private void doTranslate() {
         if (!trMode) return;
-        if (fixOn) { doFix(); return; }
         String text = fieldText().trim();
         if (text.isEmpty()) { trResult = ""; trFor = ""; keyboard.setTranslation(true, trLabel(), ""); return; }
         int gen = ++trGen;
@@ -1075,8 +1039,6 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
 
     @Override
     public void onTranslateToggle() {
-        fixOn = false; trResult = ""; trFor = "";
-        keyboard.trHint = "Écrivez, la traduction s'affiche ici";
         trMode = !trMode;
         if (trMode) {
             keyboard.setTranslation(true, trLabel(), "");
@@ -1089,15 +1051,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
 
     @Override
     public void onTranslatePill(boolean longPress) {
-        if (longPress) { if (fixOn) onFixToggle(); else if (trMode) onTranslateToggle(); return; }
-        if (fixOn) {
-            fixMode = (fixMode + 1) % Rewrite.MODES.length;
-            trResult = ""; trFor = "";
-            keyboard.setTranslation(true, trLabel(), "");
-            main.removeCallbacks(trTask);
-            main.post(trTask);
-            return;
-        }
+        if (longPress) { if (trMode) onTranslateToggle(); return; }
         java.util.List<String> l = new java.util.ArrayList<>();
         for (String c : Translate.CODES) if (!c.equals(trSource())) l.add(c);
         keyboard.openLangMenu(0, l.toArray(new String[0]), Prefs.str(this, Prefs.TR_TARGET));
@@ -1118,6 +1072,18 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         keyboard.setSuggestions(new String[]{"", "Traduction…", ""}, -1);
         Translate.translate(trSource(), code, text, (res, err) -> main.post(() -> {
             if (res == null) { Toast.makeText(this, err != null ? err : "Traduction impossible", Toast.LENGTH_SHORT).show(); return; }
+            replaceField(res);
+            sendAction();
+        }));
+    }
+
+    @Override
+    public void onFixSend() {
+        String text = fieldText().trim();
+        if (text.isEmpty()) return;
+        keyboard.setSuggestions(new String[]{"", "Correction…", ""}, -1);
+        Translate.fix(text, (res, err) -> main.post(() -> {
+            if (res == null) { Toast.makeText(this, err, Toast.LENGTH_SHORT).show(); updateSuggestions(); return; }
             replaceField(res);
             sendAction();
         }));
