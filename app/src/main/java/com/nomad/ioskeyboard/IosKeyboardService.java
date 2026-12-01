@@ -291,6 +291,8 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         keyboard.showTrIcon = Prefs.bool(this, Prefs.TR_BAR) && suggest;
         keyboard.trEmoji = Prefs.bool(this, Prefs.TR_EMOJI) && suggest;
         keyboard.trReturn = Prefs.bool(this, Prefs.TR_RETURN) && suggest;
+        keyboard.micTr = Prefs.bool(this, Prefs.KB_TR);
+        keyboard.micHe = Prefs.bool(this, Prefs.KB_HE);
         Translate.online = Prefs.bool(this, Prefs.TR_ONLINE);
         java.util.List<String> sl = new java.util.ArrayList<>();
         for (String c : Prefs.str(this, Prefs.TR_SEND).split(",")) if (!c.trim().isEmpty() && !c.trim().equals(trSource())) sl.add(c.trim());

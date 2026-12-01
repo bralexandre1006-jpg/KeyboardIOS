@@ -248,7 +248,7 @@ public class KeyboardView extends View {
     private String builtIconPos = "top";
     private final Key iconGlobe = new Key(Key.GLOBE, "", "", 1f), iconMic = new Key(Key.MIC, "", "", 1f),
             iconTr = new Key(Key.TRANSLATE, "", "", 1f), trPill = new Key(Key.TR_PILL, "", "", 1f), trTextKey = new Key(Key.TR_TEXT, "", "", 1f);
-    boolean showTrIcon, trEmoji, trReturn;
+    boolean showTrIcon, trEmoji, trReturn, micTr, micHe;
     private boolean trActive;
     String[] sendLangs = new String[0];
     private float listAnim = 1f;
@@ -1543,8 +1543,15 @@ public class KeyboardView extends View {
 
     private final Runnable micMenuOpen = () -> {
         if (pState != ST_PRESS || pKey == null || pKey.type != Key.MIC) return;
-        MIC_ITEMS = MIC_LANGS;
-        micActions = new int[]{0, 1, 2, 3};
+        List<String> it = new ArrayList<>();
+        List<Integer> ac = new ArrayList<>();
+        for (int i = 0; i < MIC_LANGS.length; i++) {
+            if ((i == 2 && !micTr) || (i == 3 && !micHe)) continue;
+            it.add(MIC_LANGS[i]); ac.add(i);
+        }
+        MIC_ITEMS = it.toArray(new String[0]);
+        micActions = new int[ac.size()];
+        for (int i = 0; i < ac.size(); i++) micActions[i] = ac.get(i);
         openListMenu();
     };
 
