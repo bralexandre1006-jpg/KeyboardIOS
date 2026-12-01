@@ -1116,8 +1116,18 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
                     t[i + 1] = t[i + 1].replaceFirst("(?i)" + java.util.regex.Pattern.quote(nx), pp);
             }
         }
+        for (int i = 2; i < t.length; i++) {
+            String det = t[i - 2].toLowerCase(), noun = t[i - 1].toLowerCase(), raw = t[i];
+            String adj = raw.replaceAll("[^\\p{L}]+$", ""), al = adj.toLowerCase();
+            if (!PLUR_DET.contains(det) || !(noun.endsWith("s") || noun.endsWith("x")) || al.length() < 3 || NO_PLUR.contains(al)) continue;
+            if (al.endsWith("s") || al.endsWith("x") || al.endsWith("z") || !dict.isValid(al) || dict.isValid(al + "nt")) continue;
+            if (dict.freqOf(al + "s") > 0.25f) t[i] = adj + "s" + raw.substring(adj.length());
+        }
         return String.join(" ", t);
     }
+
+    private static final java.util.Set<String> PLUR_DET = new java.util.HashSet<>(java.util.Arrays.asList("des", "les", "mes", "tes", "ses", "nos", "vos", "leurs", "ces", "plusieurs", "quelques", "deux", "trois"));
+    private static final java.util.Set<String> NO_PLUR = new java.util.HashSet<>(java.util.Arrays.asList("bien", "trop", "très", "aussi", "plus", "moins", "mal", "vite", "là", "ici", "ensemble", "encore", "déjà", "toujours", "jamais", "et", "ou", "mais", "donc", "que", "qui", "avec", "pour", "dans", "sur", "sous", "chez", "par", "sans", "en", "de", "du", "le", "la", "à", "au", "aux", "pas", "ne", "se", "ce", "sont", "ont", "font", "vont", "est", "a"));
 
     @Override
     public void onFixSend() {
