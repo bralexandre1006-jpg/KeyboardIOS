@@ -229,6 +229,14 @@ class Dictionary {
 
     // ---------- Queries ----------
 
+    /** Typing distance (adjacent keys, swapped letters, doubled letters are cheap). */
+    synchronized float typoDist(String a, String b) {
+        useTouches = false;
+        String x = norm(a), y = norm(b);
+        if (x.length() > 31 || y.length() > 31) return lev(x, y);
+        return distance(x, y, 99f);
+    }
+
     synchronized float freqOf(String w) {
         Integer i = exact.get(w.toLowerCase().replace('’', '\''));
         return i == null ? -1f : freq[i];

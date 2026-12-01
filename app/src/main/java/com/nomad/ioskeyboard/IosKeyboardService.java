@@ -1087,12 +1087,12 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         boolean origUpper = !orig.equals(ol);
         for (int i = 0; i < cands.size(); i++) {
             String c = cands.get(i), cl = c.toLowerCase();
-            float s = Dictionary.lev(Dictionary.norm(ol), Dictionary.norm(cl)) + Dictionary.lev(ol, cl) * 0.25f + i * 0.15f;
+            float s = dict.typoDist(ol, cl) + Dictionary.lev(ol, cl) * 0.1f + i * 0.25f;
             if (!origUpper && !c.equals(cl)) s += 1.5f;
             String[] ws = cl.split("[\\s']+");
             float f = ws.length == 0 ? -1 : dict.freqOf(ws[ws.length - 1]);
             s -= Math.max(0, f) * 0.5f;
-            if (cl.length() < ol.length()) s += 0.4f;
+            if (cl.length() < ol.length() && cl.contains(" ")) s += 0.4f;
             if (s < bestS) { bestS = s; best = c; }
         }
         return best;
