@@ -52,17 +52,6 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     private String pendingFor;
     private int selStart = -1, selEnd = -1;
     private boolean frSpacing, shortcutsOn, emojiSuggest, nextWord, grammar, easter;
-    private static final java.util.Set<String> SUBJ = new java.util.HashSet<>(java.util.Arrays.asList(
-            "il", "elle", "on", "qui", "ça", "ca", "cela", "y", "n'y", "l'", "t'", "m'", "lui", "personne", "tout", "rien",
-            "chacun", "quelqu'un", "qu'il", "qu'elle", "qu'on", "s'il", "elle-même", "lui-même", "ce"));
-    private static final java.util.Set<String> A_NEXT = new java.util.HashSet<>(java.util.Arrays.asList(
-            "la", "l'", "demain", "plus", "bientôt", "bientot", "tout", "toi", "moi", "eux", "elles", "côté", "cote", "cause",
-            "partir", "peine", "pied", "pieds", "vélo", "velo", "cheval", "midi", "minuit", "chaque", "quelle", "quel",
-            "quelles", "quels", "ma", "ta", "sa", "mes", "tes", "ses", "nos", "vos", "leur", "leurs", "quoi", "part",
-            "nouveau", "travers", "condition", "droite", "gauche", "cet", "cette", "lundi", "mardi", "mercredi", "jeudi",
-            "vendredi", "samedi", "dimanche", "l'heure", "table", "fond", "fond", "l'aise", "l'école", "l'ecole", "propos",
-            "jamais", "vie", "toute", "toutes", "tous", "nous", "vous", "domicile", "pas", "deux", "trois", "quatre", "cinq"));
-
     private void fixAccentA() {
         if (!grammar || !Prefs.activeKeyboard(this).equals("latin")) return;
         InputConnection ic = ic();
@@ -78,9 +67,9 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         String pl = prev.toLowerCase().replace('’', '\'');
         boolean prevName = !prev.isEmpty() && Character.isUpperCase(prev.charAt(0)) && w.length >= 4
                 && !w[w.length - 4].matches(".*[.!?]$");
-        boolean subj = SUBJ.contains(pl) || pl.endsWith("'il") || prevName;
+        boolean subj = Corrector.SUBJ.contains(pl) || pl.endsWith("'il") || prevName;
         boolean infinitive = nl.length() > 3 && (nl.endsWith("er") || nl.endsWith("ir") || nl.endsWith("re") || nl.endsWith("oir")) && dict.isValid(nl);
-        String target = subj ? "a" : (A_NEXT.contains(nl) || nl.startsWith("l'") || infinitive) ? "à" : null;
+        String target = subj ? "a" : (Corrector.A_NEXT.contains(nl) || nl.startsWith("l'") || infinitive) ? "à" : null;
         if (target == null || target.equals(ml)) return;
         if (Character.isUpperCase(mid.charAt(0))) target = target.toUpperCase();
         String tail = mid + " " + next + " ";
@@ -1079,64 +1068,14 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         }));
     }
 
-    /** Chooses among LanguageTool replacements: closest to what was typed, common words, no surprise proper nouns. */
-    private String pickFix(String orig, java.util.List<String> cands) {
-        String best = cands.get(0);
-        float bestS = Float.MAX_VALUE;
-        String ol = orig.toLowerCase();
-        boolean origUpper = !orig.equals(ol);
-        for (int i = 0; i < cands.size(); i++) {
-            String c = cands.get(i), cl = c.toLowerCase();
-            float s = dict.typoDist(ol, cl) + Dictionary.lev(ol, cl) * 0.1f + i * 0.25f;
-            if (!origUpper && !c.equals(cl)) s += 1.5f;
-            String[] ws = cl.split("[\\s']+");
-            float f = ws.length == 0 ? -1 : dict.freqOf(ws[ws.length - 1]);
-            s -= Math.max(0, f) * 0.5f;
-            if (cl.length() < ol.length() && cl.contains(" ")) s += 0.4f;
-            if (s < bestS) { bestS = s; best = c; }
-        }
-        return best;
-    }
-
-    private static final java.util.Set<String> OBJ = new java.util.HashSet<>(java.util.Arrays.asList("nous", "vous", "les", "leur", "lui", "me", "te", "se", "en", "y", "m'en", "t'en", "s'en", "je", "tu"));
-    private static final java.util.Set<String> AUX = new java.util.HashSet<>(java.util.Arrays.asList("ai", "as", "a", "avons", "avez", "ont", "j'ai", "m'a", "t'a", "l'a", "m'ont", "t'ont", "l'ont", "nous", "vous"));
-
-    /** Small French fixes LanguageTool often misses: "a bientôt" → "à bientôt", "il a manger" → "il a mangé". */
-    private String postFix(String s) {
-        String[] t = s.split(" ", -1);
-        for (int i = 0; i < t.length - 1; i++) {
-            String w = t[i].toLowerCase(), nx = t[i + 1].toLowerCase().replaceAll("[^\\p{L}'’]", "");
-            String pv = i > 0 ? t[i - 1].toLowerCase().replace('’', '\'') : "";
-            if (w.equals("a") && !SUBJ.contains(pv) && !pv.endsWith("'il") && A_NEXT.contains(nx)) t[i] = t[i].equals("A") ? "À" : "à";
-            boolean aux = AUX.contains(w.replace('’', '\'')) && !w.equals("nous") && !w.equals("vous");
-            if (aux && nx.length() > 3 && nx.endsWith("er") && dict.isValid(nx)) {
-                String pp = nx.substring(0, nx.length() - 2) + "é";
-                boolean pron = SUBJ.contains(pv) || OBJ.contains(pv) || pv.endsWith("'il") || (i > 1 && !t[i - 1].isEmpty() && Character.isUpperCase(t[i - 1].charAt(0)) && !t[i - 2].matches(".*[.!?]$"));
-                if (dict.isValid(pp) && (!w.equals("a") || pron))
-                    t[i + 1] = t[i + 1].replaceFirst("(?i)" + java.util.regex.Pattern.quote(nx), pp);
-            }
-        }
-        for (int i = 2; i < t.length; i++) {
-            String det = t[i - 2].toLowerCase(), noun = t[i - 1].toLowerCase(), raw = t[i];
-            String adj = raw.replaceAll("[^\\p{L}]+$", ""), al = adj.toLowerCase();
-            if (!PLUR_DET.contains(det) || !(noun.endsWith("s") || noun.endsWith("x")) || al.length() < 3 || NO_PLUR.contains(al)) continue;
-            if (al.endsWith("s") || al.endsWith("x") || al.endsWith("z") || !dict.isValid(al) || dict.isValid(al + "nt")) continue;
-            if (dict.freqOf(al + "s") > 0.25f) t[i] = adj + "s" + raw.substring(adj.length());
-        }
-        return String.join(" ", t);
-    }
-
-    private static final java.util.Set<String> PLUR_DET = new java.util.HashSet<>(java.util.Arrays.asList("des", "les", "mes", "tes", "ses", "nos", "vos", "leurs", "ces", "plusieurs", "quelques", "deux", "trois"));
-    private static final java.util.Set<String> NO_PLUR = new java.util.HashSet<>(java.util.Arrays.asList("bien", "trop", "très", "aussi", "plus", "moins", "mal", "vite", "là", "ici", "ensemble", "encore", "déjà", "toujours", "jamais", "et", "ou", "mais", "donc", "que", "qui", "avec", "pour", "dans", "sur", "sous", "chez", "par", "sans", "en", "de", "du", "le", "la", "à", "au", "aux", "pas", "ne", "se", "ce", "sont", "ont", "font", "vont", "est", "a"));
-
     @Override
     public void onFixSend() {
         String text = fieldText().trim();
         if (text.isEmpty()) return;
         keyboard.setSuggestions(new String[]{"", "Correction…", ""}, -1);
-        Translate.fix(text, this::pickFix, (res, err) -> main.post(() -> {
+        Corrector.fix(dict, text, (res, err) -> main.post(() -> {
             if (res == null) { Toast.makeText(this, err, Toast.LENGTH_SHORT).show(); updateSuggestions(); return; }
-            replaceField(postFix(res));
+            replaceField(res);
             sendAction();
         }));
     }

@@ -9,7 +9,6 @@ import com.google.mlkit.nl.translate.TranslatorOptions;
 /** Thin wrapper around ML Kit on-device translation. */
 final class Translate {
     interface Callback { void done(String result, String error); }
-    interface Picker { String pick(String original, java.util.List<String> candidates); }
 
     static final String[] CODES = {"en", "he", "tr", "ar", "es", "de", "it", "pt", "ru", "nl", "pl", "ro", "zh", "ja", "ko", "hi", "fr"};
     static final String[] NAMES = {"Anglais", "Hébreu", "Turc", "Arabe", "Espagnol", "Allemand", "Italien", "Portugais", "Russe",
@@ -90,46 +89,4 @@ final class Translate {
     }
 
     static boolean isReady() { return ready; }
-
-    /** Spelling and grammar fix of the whole message (LanguageTool). */
-    static void fix(String text, Picker picker, Callback cb) {
-        NET.execute(() -> {
-            java.net.HttpURLConnection c = null;
-            try {
-                c = (java.net.HttpURLConnection) new java.net.URL("https://api.languagetool.org/v2/check").openConnection();
-                c.setConnectTimeout(4000);
-                c.setReadTimeout(8000);
-                c.setDoOutput(true);
-                c.setRequestMethod("POST");
-                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-                String body = "language=auto&preferredVariants=fr-FR,en-US&text=" + java.net.URLEncoder.encode(text, "UTF-8");
-                try (java.io.OutputStream o = c.getOutputStream()) { o.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-                if (c.getResponseCode() != 200) { cb.done(null, "Correction impossible"); return; }
-                StringBuilder sb = new StringBuilder();
-                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                }
-                org.json.JSONArray m = new org.json.JSONObject(sb.toString()).getJSONArray("matches");
-                StringBuilder out = new StringBuilder(text);
-                int limit = text.length();
-                for (int i = m.length() - 1; i >= 0; i--) {
-                    org.json.JSONObject x = m.getJSONObject(i);
-                    org.json.JSONArray r = x.getJSONArray("replacements");
-                    int off = x.getInt("offset"), len = x.getInt("length");
-                    if (r.length() == 0 || off < 0 || off + len > limit) continue;
-                    java.util.List<String> cands = new java.util.ArrayList<>();
-                    for (int j = 0; j < Math.min(6, r.length()); j++) cands.add(r.getJSONObject(j).getString("value"));
-                    String pick = picker == null ? cands.get(0) : picker.pick(text.substring(off, off + len), cands);
-                    out.replace(off, off + len, pick);
-                    limit = off;
-                }
-                cb.done(out.toString(), null);
-            } catch (Exception e) {
-                cb.done(null, "Correction impossible (connexion ?)");
-            } finally {
-                if (c != null) c.disconnect();
-            }
-        });
-    }
 }
