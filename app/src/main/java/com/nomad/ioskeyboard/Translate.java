@@ -9,6 +9,7 @@ import com.google.mlkit.nl.translate.TranslatorOptions;
 /** Thin wrapper around ML Kit on-device translation. */
 final class Translate {
     interface Callback { void done(String result, String error); }
+    interface Picker { String pick(String original, java.util.List<String> candidates); }
 
     static final String[] CODES = {"en", "he", "tr", "ar", "es", "de", "it", "pt", "ru", "nl", "pl", "ro", "zh", "ja", "ko", "hi", "fr"};
     static final String[] NAMES = {"Anglais", "Hébreu", "Turc", "Arabe", "Espagnol", "Allemand", "Italien", "Portugais", "Russe",
@@ -91,7 +92,7 @@ final class Translate {
     static boolean isReady() { return ready; }
 
     /** Spelling and grammar fix of the whole message (LanguageTool). */
-    static void fix(String text, Callback cb) {
+    static void fix(String text, Picker picker, Callback cb) {
         NET.execute(() -> {
             java.net.HttpURLConnection c = null;
             try {
@@ -117,7 +118,10 @@ final class Translate {
                     org.json.JSONArray r = x.getJSONArray("replacements");
                     int off = x.getInt("offset"), len = x.getInt("length");
                     if (r.length() == 0 || off < 0 || off + len > limit) continue;
-                    out.replace(off, off + len, r.getJSONObject(0).getString("value"));
+                    java.util.List<String> cands = new java.util.ArrayList<>();
+                    for (int j = 0; j < Math.min(6, r.length()); j++) cands.add(r.getJSONObject(j).getString("value"));
+                    String pick = picker == null ? cands.get(0) : picker.pick(text.substring(off, off + len), cands);
+                    out.replace(off, off + len, pick);
                     limit = off;
                 }
                 cb.done(out.toString(), null);

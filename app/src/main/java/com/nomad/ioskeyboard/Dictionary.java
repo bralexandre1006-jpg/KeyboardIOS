@@ -229,6 +229,11 @@ class Dictionary {
 
     // ---------- Queries ----------
 
+    synchronized float freqOf(String w) {
+        Integer i = exact.get(w.toLowerCase().replace('’', '\''));
+        return i == null ? -1f : freq[i];
+    }
+
     synchronized boolean isValid(String w) {
         String l = w.toLowerCase().replace('’', '\'');
         return SLANG.contains(l) || exact.containsKey(l) || userKnown(l) || inLexicon(l);

@@ -1079,14 +1079,54 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         }));
     }
 
+    /** Chooses among LanguageTool replacements: closest to what was typed, common words, no surprise proper nouns. */
+    private String pickFix(String orig, java.util.List<String> cands) {
+        String best = cands.get(0);
+        float bestS = Float.MAX_VALUE;
+        String ol = orig.toLowerCase();
+        boolean origUpper = !orig.equals(ol);
+        for (int i = 0; i < cands.size(); i++) {
+            String c = cands.get(i), cl = c.toLowerCase();
+            float s = Dictionary.lev(Dictionary.norm(ol), Dictionary.norm(cl)) + Dictionary.lev(ol, cl) * 0.25f + i * 0.15f;
+            if (!origUpper && !c.equals(cl)) s += 1.5f;
+            String[] ws = cl.split("[\\s']+");
+            float f = ws.length == 0 ? -1 : dict.freqOf(ws[ws.length - 1]);
+            s -= Math.max(0, f) * 0.5f;
+            if (cl.length() < ol.length()) s += 0.4f;
+            if (s < bestS) { bestS = s; best = c; }
+        }
+        return best;
+    }
+
+    private static final java.util.Set<String> OBJ = new java.util.HashSet<>(java.util.Arrays.asList("nous", "vous", "les", "leur", "lui", "me", "te", "se", "en", "y", "m'en", "t'en", "s'en", "je", "tu"));
+    private static final java.util.Set<String> AUX = new java.util.HashSet<>(java.util.Arrays.asList("ai", "as", "a", "avons", "avez", "ont", "j'ai", "m'a", "t'a", "l'a", "m'ont", "t'ont", "l'ont", "nous", "vous"));
+
+    /** Small French fixes LanguageTool often misses: "a bientôt" → "à bientôt", "il a manger" → "il a mangé". */
+    private String postFix(String s) {
+        String[] t = s.split(" ", -1);
+        for (int i = 0; i < t.length - 1; i++) {
+            String w = t[i].toLowerCase(), nx = t[i + 1].toLowerCase().replaceAll("[^\\p{L}'’]", "");
+            String pv = i > 0 ? t[i - 1].toLowerCase().replace('’', '\'') : "";
+            if (w.equals("a") && !SUBJ.contains(pv) && !pv.endsWith("'il") && A_NEXT.contains(nx)) t[i] = t[i].equals("A") ? "À" : "à";
+            boolean aux = AUX.contains(w.replace('’', '\'')) && !w.equals("nous") && !w.equals("vous");
+            if (aux && nx.length() > 3 && nx.endsWith("er") && dict.isValid(nx)) {
+                String pp = nx.substring(0, nx.length() - 2) + "é";
+                boolean pron = SUBJ.contains(pv) || OBJ.contains(pv) || pv.endsWith("'il") || (i > 1 && !t[i - 1].isEmpty() && Character.isUpperCase(t[i - 1].charAt(0)) && !t[i - 2].matches(".*[.!?]$"));
+                if (dict.isValid(pp) && (!w.equals("a") || pron))
+                    t[i + 1] = t[i + 1].replaceFirst("(?i)" + java.util.regex.Pattern.quote(nx), pp);
+            }
+        }
+        return String.join(" ", t);
+    }
+
     @Override
     public void onFixSend() {
         String text = fieldText().trim();
         if (text.isEmpty()) return;
         keyboard.setSuggestions(new String[]{"", "Correction…", ""}, -1);
-        Translate.fix(text, (res, err) -> main.post(() -> {
+        Translate.fix(text, this::pickFix, (res, err) -> main.post(() -> {
             if (res == null) { Toast.makeText(this, err, Toast.LENGTH_SHORT).show(); updateSuggestions(); return; }
-            replaceField(res);
+            replaceField(postFix(res));
             sendAction();
         }));
     }
