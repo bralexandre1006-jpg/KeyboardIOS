@@ -250,7 +250,8 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         boolean bar = Prefs.bool(this, Prefs.BOTTOM_BAR);
         if (bar != keyboard.showBottomBar) { keyboard.showBottomBar = bar; keyboard.requestLayout(); }
         keyboard.configure(Prefs.layoutId(this), variant, label, blue, langLabel);
-        if (!restarting && keyboard.anims) {
+        long sinceHide = SystemClock.uptimeMillis() - lastHideTime;
+        if (!restarting && keyboard.anims && sinceHide > 1500) {
             keyboard.setTranslationY(28 * getResources().getDisplayMetrics().density);
             keyboard.setAlpha(0.5f);
             keyboard.animate().translationY(0).alpha(1).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
@@ -270,27 +271,32 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     }
 
     @SuppressWarnings("deprecation")
+    private int styledBg = 0;
+    private boolean styledDark;
+
+    /** Touch the IME window attributes only when they actually change: re-applying them on every
+     *  start can make some apps restart input, which re-shows the keyboard in a loop. */
     private void styleWindow(Theme t) {
         if (getWindow() == null) return;
         Window w = getWindow().getWindow();
-        if (w != null) {
-            w.setNavigationBarColor(t.bg);
-            if (Build.VERSION.SDK_INT >= 31) {
-                try { w.setBackgroundBlurRadius(Prefs.bool(this, Prefs.GLASS) ? 60 : 0); } catch (Exception ignored) { }
-            }
-            View decor = w.getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            if (Build.VERSION.SDK_INT >= 26) {
-                if (t.dark) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                else flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-            decor.setSystemUiVisibility(flags);
-        }
+        if (w == null) return;
+        if (styledBg == t.bg && styledDark == t.dark) return;
+        styledBg = t.bg;
+        styledDark = t.dark;
+        if (w.getNavigationBarColor() != t.bg) w.setNavigationBarColor(t.bg);
+        View decor = w.getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        int nf = t.dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (nf != flags) decor.setSystemUiVisibility(nf);
     }
+
+    private long lastHideTime;
 
     @Override
     public void onFinishInputView(boolean finishing) {
         super.onFinishInputView(finishing);
+        lastHideTime = SystemClock.uptimeMillis();
+        if (keyboard != null) { keyboard.animate().cancel(); keyboard.setTranslationY(0); keyboard.setAlpha(1f); }
         registerShake(false);
         stopVoice();
         dict.save();
