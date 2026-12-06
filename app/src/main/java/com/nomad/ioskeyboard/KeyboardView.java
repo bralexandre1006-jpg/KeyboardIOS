@@ -597,7 +597,7 @@ public class KeyboardView extends View {
         float w = getWidth() > 0 ? getWidth() : measureW > 0 ? measureW : getResources().getDisplayMetrics().widthPixels;
         float p = (w - 6 * d) / 10f;
         sugH = searchMode ? (land ? 80 : 92) * d : (land ? 38 * d : 1.18f * p);
-        float hf = "xl".equals(kbSize) ? 1.24f : "large".equals(kbSize) ? 1.12f : 1f;
+        float hf = "xl".equals(kbSize) ? 1.18f : "large".equals(kbSize) ? 1.07f : 1f;
         rowH = land ? 42 * d : 1.39f * p * hf;
         gapV = land ? 7 * d : 0.315f * p;
         gapH = land ? 6 * d : ("normal".equals(kbSize) ? 0.16f : 0.12f) * p;
