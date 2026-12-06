@@ -285,6 +285,8 @@ public class SettingsActivity extends Activity {
         c.addView(spaced(rowCard(new String[][]{{"Clavier turc", Prefs.KB_TR}, {"Clavier hébreu", Prefs.KB_HE}})));
         label(c, "UNE MAIN");
         c.addView(pills(Prefs.ONE_HAND, new String[]{"left", "off", "right"}, new String[]{"Gauche", "Normal", "Droite"}));
+        label(c, "TAILLE DES TOUCHES");
+        c.addView(pills(Prefs.KB_SIZE, new String[]{"normal", "large", "xl"}, new String[]{"Normal", "Grand", "Très grand"}));
     }
 
     private void pageTyping(LinearLayout c) {

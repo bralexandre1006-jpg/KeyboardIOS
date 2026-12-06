@@ -266,6 +266,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         keyboard.smartTouch = Prefs.bool(this, Prefs.SMART_TOUCH);
         keyboard.swipeDown = Prefs.bool(this, Prefs.SWIPE_DOWN);
         keyboard.oneHand = Prefs.str(this, Prefs.ONE_HAND);
+        keyboard.kbSize = Prefs.str(this, Prefs.KB_SIZE);
         keyboard.setLetterProbs(null);
         if (kb.equals("he")) autocap = false;
         frSpacing = Prefs.bool(this, Prefs.FR_SPACING) && kb.equals("latin");

@@ -405,6 +405,8 @@ public class KeyboardView extends View {
 
     boolean showMic, showGlobe, glass = true, anims = true, smartTouch = true, swipeDown = true;
     String oneHand = "off";
+    String kbSize = "large";
+    private String builtSize = "";
     java.util.Locale locale = java.util.Locale.FRENCH;
     private java.util.Map<Character, Float> letterProbs;
     private float modeFade = 1f, sugFade = 1f;
@@ -494,7 +496,7 @@ public class KeyboardView extends View {
     void applyTheme(Theme t) { theme = t; invalidate(); }
 
     void configure(String layout, int variant, String returnLabel, boolean returnAction, String langLabel) {
-        boolean changed = !layout.equals(layoutName) || variant != this.variant || !returnLabel.equals(this.returnLabel) || builtMic != showMic || builtGlobe != showGlobe || !iconPos.equals(builtIconPos) || !oneHand.equals(builtOneHand);
+        boolean changed = !layout.equals(layoutName) || variant != this.variant || !returnLabel.equals(this.returnLabel) || builtMic != showMic || builtGlobe != showGlobe || !iconPos.equals(builtIconPos) || !oneHand.equals(builtOneHand) || !kbSize.equals(builtSize);
         layoutName = layout; this.variant = variant; this.returnLabel = returnLabel;
         this.returnAction = returnAction; this.langLabel = langLabel;
         feedback.reload();
@@ -573,8 +575,10 @@ public class KeyboardView extends View {
         builtMic = showMic;
         builtGlobe = showGlobe;
         builtOneHand = oneHand;
+        builtSize = kbSize;
         builtIconPos = iconPos;
         rows = Layouts.build(mode, layoutName, variant, returnLabel, showMic && "bottom".equals(iconPos), showGlobe && "bottom".equals(iconPos));
+        requestLayout();
         layoutKeys();
         invalidate();
     }
@@ -593,10 +597,11 @@ public class KeyboardView extends View {
         float w = getWidth() > 0 ? getWidth() : measureW > 0 ? measureW : getResources().getDisplayMetrics().widthPixels;
         float p = (w - 6 * d) / 10f;
         sugH = searchMode ? (land ? 80 : 92) * d : (land ? 38 * d : 1.18f * p);
-        rowH = land ? 42 * d : 1.39f * p;
+        float hf = "xl".equals(kbSize) ? 1.24f : "large".equals(kbSize) ? 1.12f : 1f;
+        rowH = land ? 42 * d : 1.39f * p * hf;
         gapV = land ? 7 * d : 0.315f * p;
-        gapH = land ? 6 * d : 0.16f * p;
-        sidePad = 3 * d;
+        gapH = land ? 6 * d : ("normal".equals(kbSize) ? 0.16f : 0.12f) * p;
+        sidePad = ("normal".equals(kbSize) ? 3 : 2) * d;
         bottomH = (showBottomBar && !land ? 50 : 4) * d;
         radius = land ? 6 * d : 0.2f * p;
         topRadius = land ? 14 * d : 0.55f * p;
