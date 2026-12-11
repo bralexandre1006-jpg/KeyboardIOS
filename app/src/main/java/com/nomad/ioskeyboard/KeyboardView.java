@@ -1626,14 +1626,7 @@ public class KeyboardView extends View {
             micActions = new int[acts.size()];
             for (int i = 0; i < acts.size(); i++) micActions[i] = acts.get(i);
             openListMenu();
-            return;
         }
-        if (!quickMenu) return;
-        reset();
-        menuOpen = true;
-        menuPressed = -2;
-        feedback.tick();
-        invalidate();
     };
 
     private void move(float x, float y) {
