@@ -41,7 +41,6 @@ public class KeyboardView extends View {
         void onMicOption(int index);
         void onHide();
         void onTranslateToggle();
-        void onFonts();
         void onTranslatePill(boolean longPress);
         void onTranslateApply();
         void onTranslateSend(int langIndex);
@@ -1614,10 +1613,9 @@ public class KeyboardView extends View {
     private final Runnable openMenu = () -> {
         if (pState != ST_PRESS || pKey == null || pKey.type != Key.EMOJI) return;
         boolean emojiIcons = "emoji".equals(iconPos) && (showMic || showGlobe);
-        {
+        if (emojiIcons || trEmoji) {
             List<String> items = new ArrayList<>();
             List<Integer> acts = new ArrayList<>();
-            items.add("Polices"); acts.add(14);
             if (emojiIcons && showGlobe) { items.add("Langue suivante"); acts.add(10); }
             if (emojiIcons && showMic) { items.add("Dictée"); acts.add(11); }
             if (trEmoji) { items.add(trActive ? "Arrêter la traduction" : "Traduire"); acts.add(13); }
@@ -1626,7 +1624,14 @@ public class KeyboardView extends View {
             micActions = new int[acts.size()];
             for (int i = 0; i < acts.size(); i++) micActions[i] = acts.get(i);
             openListMenu();
+            return;
         }
+        if (!quickMenu) return;
+        reset();
+        menuOpen = true;
+        menuPressed = -2;
+        feedback.tick();
+        invalidate();
     };
 
     private void move(float x, float y) {
@@ -1782,7 +1787,6 @@ public class KeyboardView extends View {
                 else if (m == 11) listener.onMic();
                 else if (m == 12) { menuOpen = true; menuPressed = -1; invalidate(); }
                 else if (m == 13) listener.onTranslateToggle();
-                else if (m == 14) listener.onFonts();
                 else if (m == 29) listener.onFixSend();
                 else if (m >= 30) listener.onTranslateSendCode(sendLangs[m - 30]);
                 else if (m >= 20) listener.onTranslateSend(m - 20);
