@@ -26,9 +26,11 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.List;
 
-public class IosKeyboardService extends InputMethodService implements KeyboardView.Listener, EmojiView.Listener {
+public class IosKeyboardService extends InputMethodService implements KeyboardView.Listener, EmojiView.Listener, FontsView.Listener {
     private KeyboardView keyboard;
     private EmojiView emojiView;
+    private FontsView fontsView;
+    private int fontStyle = -1;
     private FrameLayout root;
     private Dictionary dict;
     private String loadedLang = "", loadedLayout = "";
@@ -193,6 +195,10 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         root.setBackgroundColor(0);
         root.addView(keyboard, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(emojiView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        fontsView = new FontsView(this);
+        fontsView.setListener(this);
+        fontsView.setVisibility(View.GONE);
+        root.addView(fontsView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return root;
     }
 
@@ -479,6 +485,11 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     private void updateSuggestionsNow() {
         if (keyboard == null || searching) return;
         if (trMode) { requestTranslate(); return; }
+        if (fontStyle >= 0) {
+            for (int i = 0; i < 3; i++) sugValues[i] = "";
+            keyboard.setSuggestions(new String[]{"", Fonts.apply(fontStyle, "Aa") + " " + Fonts.NAMES[fontStyle] + "  ✕", ""}, -1);
+            return;
+        }
         sugGen++;
         pendingCorrection = null;
         pendingFor = null;
@@ -637,6 +648,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         if (searching) { query.append(s.toLowerCase()); refreshSearch(); return; }
         InputConnection ic = ic();
         if (ic == null) return;
+        if (fontStyle >= 0) s = Fonts.apply(fontStyle, s);
         ic.beginBatchEdit();
         boolean punct = s.length() == 1 && ".,!?;:)]}…".indexOf(s.charAt(0)) >= 0;
         if (punct) {
@@ -766,6 +778,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
             int i = b.length();
             while (i > 0 && Character.isWhitespace(b.charAt(i - 1))) i--;
             if (i > 0 && wordChar(b.charAt(i - 1))) while (i > 0 && wordChar(b.charAt(i - 1))) i--;
+            else if (i > 0 && Character.isSurrogate(b.charAt(i - 1))) while (i > 0 && (Character.isSurrogate(b.charAt(i - 1)) || Character.getType(b.charAt(i - 1)) == Character.NON_SPACING_MARK)) i--;
             else if (i > 0) i--;
             n = b.length() - i;
         } else {
@@ -829,6 +842,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
 
     private void showKeyboard() {
         if (emojiView != null) emojiView.setVisibility(View.GONE);
+        if (fontsView != null) fontsView.setVisibility(View.GONE);
         if (keyboard != null) keyboard.setVisibility(View.VISIBLE);
     }
 
@@ -850,6 +864,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         InputConnection ic = ic();
         if (ic == null) return;
         String s = sugValues[i];
+        if (fontStyle >= 0 && i == 1) { fontStyle = -1; updateSuggestions(); return; }
         if (s.isEmpty()) return;
         if (tapFix) {
             tapFix = false;
@@ -1186,6 +1201,31 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     public void onSearchClose() {
         endSearch();
         onEmoji();
+    }
+
+    @Override
+    public void onFonts() {
+        if (searching) endSearch();
+        fontsView.setTargetHeight(keyboard.normalHeight());
+        fontsView.show(keyboard.theme, Fonts.plain(fieldText()), fontStyle);
+        fontsView.setVisibility(View.VISIBLE);
+        keyboard.setVisibility(View.INVISIBLE);
+    }
+
+    @Override
+    public void onFontPick(int style) {
+        String text = Fonts.plain(fieldText());
+        if (style >= 0 && !text.trim().isEmpty()) replaceField(Fonts.apply(style, text));
+        else if (style < 0 && !text.isEmpty() && fontStyle >= 0) replaceField(text);
+        fontStyle = style >= 0 && Fonts.live(style) ? style : -1;
+        showKeyboard();
+        afterEdit();
+    }
+
+    @Override
+    public void onFontsClose() {
+        showKeyboard();
+        afterEdit();
     }
 
     // ---------- EmojiView.Listener ----------
