@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,3 +19,11 @@ jobs:
         with:
           name: ios-keyboard-apk
           path: app/build/outputs/apk/release/*.apk
+      - run: cp app/build/outputs/apk/release/*.apk ClavierIOS.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Clavier iOS build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: ClavierIOS.apk
