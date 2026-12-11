@@ -60,9 +60,11 @@ final class Fonts {
             return sp.toString();
         }
         StringBuilder sb = new StringBuilder();
-        String n = Normalizer.normalize(text, Normalizer.Form.NFD);
+        boolean keepAcc = s < 21;
+        String n = Normalizer.normalize(text, keepAcc ? Normalizer.Form.NFC : Normalizer.Form.NFD);
         for (int i = 0; i < n.length(); i++) {
             char c = n.charAt(i);
+            if (keepAcc && Normalizer.normalize(String.valueOf(c), Normalizer.Form.NFD).length() > 1) { sb.append(c); continue; }
             if ((s == UPSIDE || s == MIRROR) && Character.getType(c) == Character.NON_SPACING_MARK) continue;
             if (s == UPSIDE) sb.append(map(c, UP_L, UP_U, UP_P, UP_P2));
             else if (s == MIRROR) sb.append(map(c, MIR_L, MIR_U, null, null));
