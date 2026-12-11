@@ -40,7 +40,7 @@ final class FontsView extends LinearLayout {
     void show(Theme t, String text, int active) {
         removeAllViews();
         setBackgroundColor(t.bg);
-        String sample = text.trim().isEmpty() ? "Texte stylé 123" : text.trim();
+        String sample = text.trim().isEmpty() ? "Texte stylé 123" : text.trim().replaceAll("\\s+", " ");
         if (sample.length() > 40) sample = sample.substring(0, 40) + "…";
 
         FrameLayout head = new FrameLayout(getContext());
@@ -51,7 +51,7 @@ final class FontsView extends LinearLayout {
         abc.setPadding((int) (16 * d), (int) (10 * d), (int) (16 * d), (int) (10 * d));
         abc.setOnClickListener(v -> listener.onFontsClose());
         head.addView(abc, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
-        if (active >= 0) {
+        if (active >= 0 || !text.trim().isEmpty()) {
             TextView off = tv("Normal", 15, t.accent);
             off.setPadding((int) (16 * d), (int) (10 * d), (int) (16 * d), (int) (10 * d));
             off.setOnClickListener(v -> listener.onFontPick(-1));

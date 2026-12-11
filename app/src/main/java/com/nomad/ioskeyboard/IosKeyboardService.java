@@ -31,6 +31,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     private EmojiView emojiView;
     private FontsView fontsView;
     private int fontStyle = -1;
+    private boolean fontSel;
     private FrameLayout root;
     private Dictionary dict;
     private String loadedLang = "", loadedLayout = "";
@@ -1207,16 +1208,31 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     public void onFonts() {
         if (searching) endSearch();
         fontsView.setTargetHeight(keyboard.normalHeight());
-        fontsView.show(keyboard.theme, Fonts.plain(fieldText()), fontStyle);
+        InputConnection ic = ic();
+        CharSequence sel = ic == null ? null : ic.getSelectedText(0);
+        fontSel = sel != null && sel.length() > 0;
+        fontsView.show(keyboard.theme, Fonts.plain(fontSel ? sel.toString() : fieldText()), fontStyle);
         fontsView.setVisibility(View.VISIBLE);
         keyboard.setVisibility(View.INVISIBLE);
     }
 
     @Override
     public void onFontPick(int style) {
+        if (fontSel) {
+            fontSel = false;
+            InputConnection ic = ic();
+            CharSequence sel = ic == null ? null : ic.getSelectedText(0);
+            if (sel != null && sel.length() > 0) {
+                String p = Fonts.plain(sel.toString());
+                ic.commitText(style >= 0 ? Fonts.apply(style, p) : p, 1);
+            }
+            showKeyboard();
+            afterEdit();
+            return;
+        }
         String text = Fonts.plain(fieldText());
         if (style >= 0 && !text.trim().isEmpty()) replaceField(Fonts.apply(style, text));
-        else if (style < 0 && !text.isEmpty() && fontStyle >= 0) replaceField(text);
+        else if (style < 0 && !text.isEmpty() && !text.equals(fieldText())) replaceField(text);
         fontStyle = style >= 0 && Fonts.live(style) ? style : -1;
         showKeyboard();
         afterEdit();
