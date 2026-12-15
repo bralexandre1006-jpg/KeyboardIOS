@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,7 +15,19 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - run: cp app/build/outputs/apk/release/app-release.apk ClavierIOS.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ios-keyboard-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: ClavierIOS.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" ClavierIOS.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Clavier iOS (build ${{ github.run_number }})" \
+            --notes "Installer ClavierIOS.apk, ouvrir l'app « Clavier » et suivre les étapes." \
+            --latest
