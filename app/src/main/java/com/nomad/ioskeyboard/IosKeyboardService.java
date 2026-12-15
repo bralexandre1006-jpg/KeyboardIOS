@@ -137,6 +137,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     @Override
     public void onCreate() {
         super.onCreate();
+        CrashLog.install(this, () -> { if (keyboard != null) keyboard.recover(); if (emojiView != null && searching) endSearch(); });
         dict = new Dictionary(this);
         reloadDictionary();
         new Thread(() -> EmojiData.loadKeywords(this)).start();
@@ -174,6 +175,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        if (keyboard == null || info == null) return;
         reloadDictionary();
         if (searching) endSearch();
         Theme theme = Theme.get(this);

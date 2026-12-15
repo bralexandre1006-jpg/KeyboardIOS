@@ -678,6 +678,12 @@ public class KeyboardView extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        int save = c.save();
+        try { drawSafe(c); } catch (Throwable t) { CrashLog.log(getContext(), t); }
+        c.restoreToCount(save);
+    }
+
+    private void drawSafe(Canvas c) {
         Theme t = theme;
         c.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
         fill.setColor(glass ? (t.bg & 0x00FFFFFF) | 0xE8000000 : t.bg);
@@ -1187,6 +1193,15 @@ public class KeyboardView extends View {
         return -1;
     }
 
+    void recover() {
+        try {
+            handler.removeCallbacksAndMessages(null);
+            menuOpen = false; langOpen = false; shiftHeldId = -1;
+            reset();
+        } catch (Throwable ignored) { }
+        invalidate();
+    }
+
     void closeMenu() { menuOpen = false; langOpen = false; invalidate(); }
 
     private void drawVoice(Canvas c) {
@@ -1364,6 +1379,10 @@ public class KeyboardView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        try { return touchSafe(e); } catch (Throwable t) { CrashLog.log(getContext(), t); recover(); return true; }
+    }
+
+    private boolean touchSafe(MotionEvent e) {
         if (listener == null) return true;
         if (langOpen) { langTouch(e); return true; }
         int a = e.getActionMasked();

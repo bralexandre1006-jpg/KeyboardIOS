@@ -200,7 +200,7 @@ public class SettingsActivity extends Activity {
         navRow(nav3, 0xFF8E8E93, "⋯", "Données", this::pageData, false);
         add(nav3, 0);
 
-        TextView ver = text("Clavier 1.7", 12, 0xFF4A4A52, Ui.regular(this));
+        TextView ver = text("Clavier " + BuildInfo.VERSION, 12, 0xFF4A4A52, Ui.regular(this));
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(24), 0, 0);
         add(ver, 0);
@@ -359,6 +359,16 @@ public class SettingsActivity extends Activity {
             toast("Mots appris effacés");
         });
         data.addView(del);
+        TextView crash = link("Copier le rapport de plantage", Ui.GOLD);
+        crash.setGravity(Gravity.START);
+        crash.setOnClickListener(v -> {
+            String log = CrashLog.read(this);
+            if (log.isEmpty()) { toast("Aucun plantage enregistré"); return; }
+            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("crash", log));
+            toast("Rapport copié : colle-le dans la conversation");
+        });
+        data.addView(crash);
         c.addView(data);
     }
 

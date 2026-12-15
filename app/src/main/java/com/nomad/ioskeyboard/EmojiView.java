@@ -222,6 +222,12 @@ public class EmojiView extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        int save = c.save();
+        try { drawSafe(c); } catch (Throwable t) { CrashLog.log(getContext(), t); }
+        c.restoreToCount(save);
+    }
+
+    private void drawSafe(Canvas c) {
         Theme t = theme;
         c.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR);
         fill.setColor(t.bg);
@@ -401,6 +407,10 @@ public class EmojiView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        try { return touchSafe(e); } catch (Throwable t) { CrashLog.log(getContext(), t); recover(); return true; }
+    }
+
+    private boolean touchSafe(MotionEvent e) {
         if (listener == null) return true;
         int a = e.getActionMasked();
         int idx = e.getActionIndex();
@@ -552,6 +562,10 @@ public class EmojiView extends View {
         pressedBar = -2;
         dragging = false;
         invalidate();
+    }
+
+    void recover() {
+        try { handler.removeCallbacksAndMessages(null); cancel(); } catch (Throwable ignored) { }
     }
 
     private void cancel() {
