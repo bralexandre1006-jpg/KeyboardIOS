@@ -149,15 +149,13 @@ public class SettingsActivity extends Activity {
         sub.setLetterSpacing(0.22f);
         titles.addView(sub);
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        headerChip = new Ui.Chip(this, "…", Ui.TEXT, 0xFF1C1C20, Ui.SUB);
+        headerChip = new Ui.Chip(this, "…", Ui.TEXT, 0xFF1C1C20, 0);
         head.addView(headerChip);
         add(head, 0);
 
         LinearLayout hero = card();
         heroChip = new Ui.Chip(this, "…", Ui.GREEN, Ui.GREEN_BG, Ui.GREEN);
-        LinearLayout chipRow = new LinearLayout(this);
-        chipRow.addView(heroChip);
-        hero.addView(chipRow);
+
         test = new EditText(this);
         test.setHint("Tapez ici pour essayer…");
         test.setHintTextColor(0xFF4A4A52);
@@ -479,13 +477,13 @@ public class SettingsActivity extends Activity {
         Runnable finish = () -> {
             if (gone[0]) return;
             gone[0] = true;
-            splash.animate().alpha(0).scaleX(1.08f).scaleY(1.08f).setDuration(260).withEndAction(() -> root.removeView(splash)).start();
+            splash.animate().alpha(0).setDuration(220).withEndAction(() -> root.removeView(splash)).start();
             for (int i = 0; i < blocks.size(); i++)
                 blocks.get(i).animate().alpha(1).translationY(0).setStartDelay(60 + i * 30L)
                         .setDuration(360).setInterpolator(new DecelerateInterpolator(2f)).start();
         };
         splash.setOnClickListener(v -> finish.run());
-        logo.start(() -> splash.postDelayed(finish, 150));
+        logo.start(() -> splash.postDelayed(finish, 120));
     }
 
     // ---------- State ----------
@@ -511,13 +509,13 @@ public class SettingsActivity extends Activity {
         boolean selected = cur != null && cur.startsWith(getPackageName() + "/");
         state = !enabled ? 0 : !selected ? 1 : 2;
         if (state == 2) {
-            headerChip.set("ACTIF", Ui.GREEN, Ui.GREEN_BG, Ui.GREEN);
+            headerChip.set("Actif", Ui.GREEN, Ui.GREEN_BG, 0);
             heroChip.set("PRÊT", Ui.GREEN, Ui.GREEN_BG, Ui.GREEN);
-            cta.setLabel("▶  TESTER LE CLAVIER");
+            cta.setLabel("Tester le clavier");
         } else {
-            headerChip.set(state == 0 ? "INACTIF" : "À CHOISIR", Ui.ORANGE, Ui.ORANGE_BG, Ui.ORANGE);
+            headerChip.set(state == 0 ? "Inactif" : "À choisir", Ui.ORANGE, Ui.ORANGE_BG, 0);
             heroChip.set(state == 0 ? "ÉTAPE 1/2" : "ÉTAPE 2/2", Ui.ORANGE, Ui.ORANGE_BG, Ui.ORANGE);
-            cta.setLabel(state == 0 ? "▶  ACTIVER LE CLAVIER" : "▶  CHOISIR LE CLAVIER");
+            cta.setLabel(state == 0 ? "Activer le clavier" : "Choisir le clavier");
         }
     }
 
@@ -650,9 +648,9 @@ public class SettingsActivity extends Activity {
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Ui.CARD_TOP, Ui.CARD_BOTTOM});
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1), Ui.BORDER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF17171A);
+        bg.setCornerRadius(dp(18));
         c.setBackground(bg);
         c.setPadding(dp(18), dp(16), dp(18), dp(12));
         return c;

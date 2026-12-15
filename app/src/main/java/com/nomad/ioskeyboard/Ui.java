@@ -51,34 +51,34 @@ final class Ui {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float d;
         private String label;
+        private boolean pressedBtn;
 
         GoldButton(Context c, String label) {
             super(c);
             this.label = label;
             d = getResources().getDisplayMetrics().density;
-            setLayerType(LAYER_TYPE_SOFTWARE, null);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTypeface(heavy(c));
-            setOnTouchListener((v, e) -> { pressBounce(v, e); return false; });
+            p.setTypeface(semibold(c));
+            setOnTouchListener((v, e) -> {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { pressedBtn = true; invalidate(); }
+                else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) { pressedBtn = false; invalidate(); }
+                return false;
+            });
         }
 
         void setLabel(String s) { label = s; invalidate(); }
 
         @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(MeasureSpec.getSize(w), (int) (64 * d));
+            setMeasuredDimension(MeasureSpec.getSize(w), (int) (52 * d));
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), m = 10 * d;
-            RectF r = new RectF(m * 0.4f, m * 0.6f, w - m * 0.4f, h - m * 1.2f);
-            p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, GOLD_A, GOLD_B, Shader.TileMode.CLAMP));
-            p.setShadowLayer(16 * d, 0, 4 * d, 0x88FF3D8B);
-            c.drawRoundRect(r, 20 * d, 20 * d, p);
-            p.setShader(null);
-            p.clearShadowLayer();
+            float w = getWidth(), h = getHeight();
+            RectF r = new RectF(0, 0, w, h);
+            p.setColor(pressedBtn ? 0xFFD9356F : GOLD_B);
+            c.drawRoundRect(r, 14 * d, 14 * d, p);
             p.setColor(0xFFFFFFFF);
-            p.setTextSize(16 * d);
-            p.setLetterSpacing(0.04f);
+            p.setTextSize(16.5f * d);
             c.drawText(label, r.centerX(), r.centerY() - (p.descent() + p.ascent()) / 2, p);
         }
     }
@@ -127,21 +127,13 @@ final class Ui {
             float w = getWidth(), h = getHeight(), in = 6 * d;
             RectF outer = new RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF141417);
-            c.drawRoundRect(outer, h / 2, h / 2, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(d);
-            p.setColor(BORDER);
+            p.setColor(0xFF17171A);
             c.drawRoundRect(outer, h / 2, h / 2, p);
             float sw = (w - 2 * in) / labels.length;
             RectF r = new RectF(in + pos * sw, in, in + (pos + 1) * sw, h - in);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF26262B);
+            p.setColor(0xFF2C2C31);
             c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setColor(0xFF34343A);
-            c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
-            p.setStyle(Paint.Style.FILL);
             for (int i = 0; i < labels.length; i++) {
                 float t = 1 - Math.min(1, Math.abs(pos - i));
                 p.setTypeface(semibold(getContext()));
@@ -226,8 +218,7 @@ final class Ui {
         Chip(Context c, String text, int fg, int bg, int dot) {
             super(c);
             d = getResources().getDisplayMetrics().density;
-            p.setTypeface(heavy(c));
-            p.setLetterSpacing(0.08f);
+            p.setTypeface(semibold(c));
             set(text, fg, bg, dot);
         }
 
@@ -267,7 +258,7 @@ final class Ui {
             {0.084f, 0.409f, 0.232f, 0.585f}, {0.260f, 0.409f, 0.399f, 0.585f}, {0.426f, 0.409f, 0.564f, 0.585f},
             {0.599f, 0.409f, 0.740f, 0.585f}, {0.768f, 0.409f, 0.916f, 0.585f},
             {0.084f, 0.643f, 0.209f, 0.813f}, {0.235f, 0.643f, 0.764f, 0.813f}, {0.791f, 0.643f, 0.916f, 0.813f}};
-    private static final String[] LOGO_LETTERS = {null, null, null, null, null, null, null, null, "R", "S", "T", null, null, null, null};
+    private static final String[] LOGO_LETTERS = new String[15];
 
     /** Draws the keyboard logo in box (l,t,w) with w:h = 2:1. progress 0..1 builds it key by key. */
     static void drawLogo(Canvas c, Paint p, float l, float t, float w, float progress, int fg, int bg) {
@@ -289,16 +280,18 @@ final class Ui {
         c.restore();
         int n = LOGO_KEYS.length;
         for (int i = 0; i < n; i++) {
-            float start = 0.15f + i * 0.045f;
-            float k = Math.max(0f, Math.min(1f, (progress - start) / 0.12f));
+            float start = 0.2f + i * 0.04f;
+            float k = Math.max(0f, Math.min(1f, (progress - start) / 0.16f));
             if (k <= 0) continue;
-            float sc = k < 0.7f ? k / 0.7f * 1.15f : 1.15f - 0.15f * (k - 0.7f) / 0.3f;
+            k = 1f - (1f - k) * (1f - k);
+            float sc = 0.6f + 0.4f * k;
             float[] q = LOGO_KEYS[i];
             float x0 = l + q[0] * w, y0 = t + q[1] * h, x1 = l + q[2] * w, y1 = t + q[3] * h;
             float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
             c.save();
             c.scale(sc, sc, cx, cy);
             p.setColor(fg);
+            p.setAlpha((int) (255 * k));
             float kr = w * 0.016f;
             c.drawRoundRect(new RectF(x0, y0, x1, y1), kr, kr, p);
             if (LOGO_LETTERS[i] != null) {
@@ -336,7 +329,7 @@ final class Ui {
         void start(OnDone d) {
             onDone = d;
             ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-            a.setDuration(950);
+            a.setDuration(900);
             a.setInterpolator(new android.view.animation.LinearInterpolator());
             a.addUpdateListener(v -> { progress = (float) v.getAnimatedValue(); invalidate(); });
             a.addListener(new android.animation.AnimatorListenerAdapter() {
