@@ -17,7 +17,7 @@ import android.view.animation.OvershootInterpolator;
 
 /** Hand-drawn widgets for the app screen (dark "dashboard" style). */
 final class Ui {
-    static final int BG = 0xFF0B0B0D, CARD_TOP = 0xFF1D1D21, CARD_BOTTOM = 0xFF131316, BORDER = 0xFF27272C,
+    static final int BG = 0xFF000000, CELL = 0xFF1C1C1E, SEP = 0xFF38383A, CARD_TOP = 0xFF1D1D21, CARD_BOTTOM = 0xFF131316, BORDER = 0xFF27272C,
             TILE = 0xFF1F1F23, TILE_ON = 0xFF2E1624, TEXT = 0xFFFFFFFF, SUB = 0xFF8C8C95,
             GOLD_A = 0xFF8E8E93, GOLD_B = 0xFF34C759, GOLD = 0xFF8E8E93, ACCENT = 0xFF0A84FF, GREEN = 0xFF4ADE80, GREEN_BG = 0xFF14301F,
             ORANGE = 0xFFFB923C, ORANGE_BG = 0xFF3A2414, RED = 0xFFFF5A5F, KEY = 0xFF2C2C31, KEY_DARK = 0xFF1A1A1E;
@@ -28,9 +28,9 @@ final class Ui {
         try { return Typeface.createFromAsset(c.getAssets(), f); } catch (Exception e) { return Typeface.DEFAULT; }
     }
 
-    static Typeface regular(Context c) { if (regular == null) regular = load(c, "outfit_500.ttf"); return regular; }
-    static Typeface semibold(Context c) { if (semibold == null) semibold = load(c, "outfit_700.ttf"); return semibold; }
-    static Typeface heavy(Context c) { if (heavy == null) heavy = load(c, "outfit_800.ttf"); return heavy; }
+    static Typeface regular(Context c) { if (regular == null) regular = load(c, "key_font.ttf"); return regular; }
+    static Typeface semibold(Context c) { if (semibold == null) semibold = load(c, "inter_600.ttf"); return semibold; }
+    static Typeface heavy(Context c) { if (heavy == null) heavy = load(c, "inter_700.ttf"); return heavy; }
 
     static int blend(int a, int b, float t) {
         t = Math.max(0, Math.min(1, t));
@@ -75,9 +75,9 @@ final class Ui {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             RectF r = new RectF(0, 0, w, h);
-            p.setColor(pressedBtn ? 0xFFD1D1D6 : 0xFFFFFFFF);
-            c.drawRoundRect(r, 14 * d, 14 * d, p);
-            p.setColor(0xFF000000);
+            p.setColor(pressedBtn ? 0xFF0A6FD8 : 0xFF0A84FF);
+            c.drawRoundRect(r, h / 2, h / 2, p);
+            p.setColor(0xFFFFFFFF);
             p.setTextSize(16.5f * d);
             c.drawText(label, r.centerX(), r.centerY() - (p.descent() + p.ascent()) / 2, p);
         }
@@ -103,7 +103,7 @@ final class Ui {
         void setListener(OnSelect l) { listener = l; }
 
         @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(MeasureSpec.getSize(w), (int) (50 * d));
+            setMeasuredDimension(MeasureSpec.getSize(w), (int) (36 * d));
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -112,8 +112,8 @@ final class Ui {
                 if (i != sel) {
                     sel = i;
                     ValueAnimator a = ValueAnimator.ofFloat(pos, i);
-                    a.setDuration(320);
-                    a.setInterpolator(new OvershootInterpolator(1.1f));
+                    a.setDuration(220);
+                    a.setInterpolator(new DecelerateInterpolator(1.6f));
                     a.addUpdateListener(v -> { pos = (float) v.getAnimatedValue(); invalidate(); });
                     a.start();
                     performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
@@ -124,21 +124,25 @@ final class Ui {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), in = 6 * d;
-            RectF outer = new RectF(0.5f * d, 0.5f * d, w - 0.5f * d, h - 0.5f * d);
+            float w = getWidth(), h = getHeight(), in = 2.5f * d;
+            RectF outer = new RectF(0, 0, w, h);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF17171A);
-            c.drawRoundRect(outer, h / 2, h / 2, p);
+            p.setColor(0xFF2A2A2E);
+            c.drawRoundRect(outer, 9 * d, 9 * d, p);
             float sw = (w - 2 * in) / labels.length;
+            p.setColor(0xFF3E3E44);
+            for (int i = 1; i < labels.length; i++) {
+                float t0 = Math.min(Math.abs(pos - i), Math.abs(pos - (i - 1)));
+                if (t0 > 0.5f) c.drawRect(in + i * sw - 0.5f * d, h * 0.28f, in + i * sw + 0.5f * d, h * 0.72f, p);
+            }
             RectF r = new RectF(in + pos * sw, in, in + (pos + 1) * sw, h - in);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF2C2C31);
-            c.drawRoundRect(r, r.height() / 2, r.height() / 2, p);
+            p.setColor(0xFF636366);
+            c.drawRoundRect(r, 7 * d, 7 * d, p);
             for (int i = 0; i < labels.length; i++) {
                 float t = 1 - Math.min(1, Math.abs(pos - i));
-                p.setTypeface(semibold(getContext()));
-                p.setTextSize(15 * d);
-                p.setColor(blend(SUB, TEXT, t));
+                p.setTypeface(t > 0.5f ? semibold(getContext()) : regular(getContext()));
+                p.setTextSize(13.5f * d);
+                p.setColor(TEXT);
                 c.drawText(labels[i], in + sw * (i + 0.5f), h / 2 - (p.descent() + p.ascent()) / 2, p);
             }
         }
@@ -515,23 +519,26 @@ final class Ui {
         }
 
         @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(MeasureSpec.getSize(w), (int) (54 * d));
+            setMeasuredDimension(MeasureSpec.getSize(w), (int) (48 * d));
         }
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
-            if (pressed) { p.setColor(0x14FFFFFF); c.drawRect(0, 0, w, h, p); }
+            if (pressed) { p.setColor(0xFF2C2C2E); c.drawRect(0, 0, w, h, p); }
             p.setTypeface(regular(getContext()));
             p.setTextSize(16.5f * d);
             p.setColor(TEXT);
             p.setTextAlign(Paint.Align.LEFT);
-            c.drawText(label, 18 * d, h / 2 - (p.descent() + p.ascent()) / 2, p);
-            float sw = 46 * d, sh = 28 * d;
+            c.drawText(label, 16 * d, h / 2 - (p.descent() + p.ascent()) / 2, p);
+            float sw = 51 * d, sh = 31 * d;
             RectF r = new RectF(w - 16 * d - sw, h / 2 - sh / 2, w - 16 * d, h / 2 + sh / 2);
-            p.setColor(blend(0xFF2E2E33, GOLD_B, t));
+            p.setColor(blend(0xFF39393D, 0xFF34C759, t));
             c.drawRoundRect(r, sh / 2, sh / 2, p);
+            float cx = r.left + sh / 2 + (sw - sh) * t, rad = sh / 2 - 2 * d;
+            p.setColor(0x33000000);
+            c.drawCircle(cx, r.centerY() + 1.2f * d, rad, p);
             p.setColor(0xFFFFFFFF);
-            c.drawCircle(r.left + sh / 2 + (sw - sh) * t, r.centerY(), sh / 2 - 3 * d, p);
+            c.drawCircle(cx, r.centerY(), rad, p);
         }
     }
 
@@ -562,10 +569,10 @@ final class Ui {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
-            if (pressed) { p.setColor(0x16FFFFFF); c.drawRect(0, 0, w, h, p); }
-            float s = 30 * d, x = 14 * d, y = (h - s) / 2;
+            if (pressed) { p.setColor(0xFF2C2C2E); c.drawRect(0, 0, w, h, p); }
+            float s = 29 * d, x = 16 * d, y = (h - s) / 2;
             p.setColor(color);
-            c.drawRoundRect(new RectF(x, y, x + s, y + s), 8 * d, 8 * d, p);
+            c.drawRoundRect(new RectF(x, y, x + s, y + s), 7 * d, 7 * d, p);
             p.setColor(0xFFFFFFFF);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTypeface(Typeface.DEFAULT_BOLD);
@@ -576,8 +583,8 @@ final class Ui {
             p.setTextSize(16.5f * d);
             p.setColor(TEXT);
             c.drawText(label, x + s + 14 * d, h / 2 - (p.descent() + p.ascent()) / 2, p);
-            p.setColor(0xFF5A5A62);
-            p.setStrokeWidth(2.2f * d);
+            p.setColor(0xFF5A5A5F);
+            p.setStrokeWidth(2f * d);
             p.setStrokeCap(Paint.Cap.ROUND);
             float cx = w - 20 * d, cy = h / 2;
             c.drawLine(cx - 4 * d, cy - 6 * d, cx + 2 * d, cy, p);

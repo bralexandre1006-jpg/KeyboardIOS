@@ -147,8 +147,8 @@ public class SettingsActivity extends Activity {
         test.setHint("Tapez ici pour essayer…");
         test.setHintTextColor(0xFF4A4A52);
         test.setTextColor(Ui.TEXT);
-        test.setTypeface(Ui.semibold(this));
-        test.setTextSize(19);
+        test.setTypeface(Ui.regular(this));
+        test.setTextSize(17);
         test.setBackground(null);
         test.setPadding(0, dp(8), 0, dp(8));
         test.setMaxLines(3);
@@ -187,9 +187,9 @@ public class SettingsActivity extends Activity {
         parent.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         if (sep) {
             View line = new View(this);
-            line.setBackgroundColor(0xFF26262B);
+            line.setBackgroundColor(Ui.SEP);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.6f)));
-            lp.leftMargin = dp(58);
+            lp.leftMargin = dp(60);
             parent.addView(line, lp);
         }
     }
@@ -205,11 +205,11 @@ public class SettingsActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(18), dp(6), dp(18), dp(48));
-        TextView back = text("‹  Réglages", 17, Ui.ACCENT, Ui.semibold(this));
+        TextView back = text("‹ Réglages", 17, Ui.ACCENT, Ui.regular(this));
         back.setPadding(0, dp(12), dp(20), dp(8));
         back.setOnClickListener(v -> closePage());
         c.addView(back, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView t = text(title, 30, Ui.TEXT, Ui.heavy(this));
+        TextView t = text(title, 32, Ui.TEXT, Ui.heavy(this));
         t.setPadding(dp(2), dp(4), 0, dp(14));
         c.addView(t);
         page.build(c);
@@ -239,9 +239,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void label(LinearLayout c, String s) {
-        TextView t = text(s, 12.5f, Ui.SUB, Ui.semibold(this));
-        t.setLetterSpacing(0.2f);
-        t.setPadding(dp(8), dp(18), 0, dp(8));
+        TextView t = text(s, 13, 0xFF8D8D93, Ui.regular(this));
+        t.setPadding(dp(16), dp(22), 0, dp(7));
         c.addView(t);
     }
 
@@ -431,9 +430,9 @@ public class SettingsActivity extends Activity {
             c.addView(r);
             if (i < items.length - 1) {
                 View line = new View(this);
-                line.setBackgroundColor(0xFF26262B);
+                line.setBackgroundColor(Ui.SEP);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.6f)));
-                lp.leftMargin = dp(18);
+                lp.leftMargin = dp(16);
                 c.addView(line, lp);
             }
         }
@@ -631,8 +630,8 @@ public class SettingsActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF17171A);
-        bg.setCornerRadius(dp(18));
+        bg.setColor(Ui.CELL);
+        bg.setCornerRadius(dp(14));
         c.setBackground(bg);
         c.setPadding(dp(18), dp(16), dp(18), dp(12));
         return c;
