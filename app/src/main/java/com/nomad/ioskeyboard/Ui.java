@@ -19,7 +19,7 @@ import android.view.animation.OvershootInterpolator;
 final class Ui {
     static final int BG = 0xFF0B0B0D, CARD_TOP = 0xFF1D1D21, CARD_BOTTOM = 0xFF131316, BORDER = 0xFF27272C,
             TILE = 0xFF1F1F23, TILE_ON = 0xFF2E1624, TEXT = 0xFFFFFFFF, SUB = 0xFF8C8C95,
-            GOLD_A = 0xFFFF9ACB, GOLD_B = 0xFFFF3D8B, GOLD = 0xFFFF5FA2, GREEN = 0xFF4ADE80, GREEN_BG = 0xFF14301F,
+            GOLD_A = 0xFF8E8E93, GOLD_B = 0xFF34C759, GOLD = 0xFF8E8E93, ACCENT = 0xFF0A84FF, GREEN = 0xFF4ADE80, GREEN_BG = 0xFF14301F,
             ORANGE = 0xFFFB923C, ORANGE_BG = 0xFF3A2414, RED = 0xFFFF5A5F, KEY = 0xFF2C2C31, KEY_DARK = 0xFF1A1A1E;
 
     private static Typeface regular, semibold, heavy;
@@ -75,9 +75,9 @@ final class Ui {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             RectF r = new RectF(0, 0, w, h);
-            p.setColor(pressedBtn ? 0xFFD9356F : GOLD_B);
+            p.setColor(pressedBtn ? 0xFFD1D1D6 : 0xFFFFFFFF);
             c.drawRoundRect(r, 14 * d, 14 * d, p);
-            p.setColor(0xFFFFFFFF);
+            p.setColor(0xFF000000);
             p.setTextSize(16.5f * d);
             c.drawText(label, r.centerX(), r.centerY() - (p.descent() + p.ascent()) / 2, p);
         }

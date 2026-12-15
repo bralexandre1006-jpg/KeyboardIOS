@@ -60,7 +60,7 @@ public class SettingsActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(8), 0, dp(8));
-            row.addView(text(l.substring(0, t), 18, Ui.GOLD, Ui.heavy(this)), new LinearLayout.LayoutParams(dp(100), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(text(l.substring(0, t), 18, Ui.TEXT, Ui.heavy(this)), new LinearLayout.LayoutParams(dp(100), ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(text("→  " + l.substring(t + 1), 16, Ui.TEXT, Ui.regular(this)), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             TextView x = text("✕", 18, Ui.SUB, Ui.semibold(this));
             x.setPadding(dp(12), dp(4), dp(4), dp(4));
@@ -73,7 +73,7 @@ public class SettingsActivity extends Activity {
             row.addView(x);
             cardView.addView(row);
         }
-        TextView addBtn = link(addLabel, Ui.GOLD);
+        TextView addBtn = link(addLabel, Ui.ACCENT);
         addBtn.setOnClickListener(v -> addEntry(key, hintA, hintB));
         cardView.addView(addBtn);
     }
@@ -137,71 +137,39 @@ public class SettingsActivity extends Activity {
     // ---------- Layout ----------
 
     private void build() {
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(2), dp(14), 0, dp(16));
-        head.addView(new Ui.Logo(this), new LinearLayout.LayoutParams(dp(64), dp(32)));
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setPadding(dp(12), 0, 0, 0);
-        titles.addView(text("Clavier", 28, Ui.TEXT, Ui.heavy(this)));
-        TextView sub = text("STYLE IOS", 12, Ui.SUB, Ui.semibold(this));
-        sub.setLetterSpacing(0.22f);
-        titles.addView(sub);
-        head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         headerChip = new Ui.Chip(this, "…", Ui.TEXT, 0xFF1C1C20, 0);
-        head.addView(headerChip);
-        add(head, 0);
+        heroChip = headerChip;
 
         LinearLayout hero = card();
-        heroChip = new Ui.Chip(this, "…", Ui.GREEN, Ui.GREEN_BG, Ui.GREEN);
-
+        hero.setPadding(dp(18), dp(10), dp(18), dp(14));
         test = new EditText(this);
         test.setHint("Tapez ici pour essayer…");
         test.setHintTextColor(0xFF4A4A52);
         test.setTextColor(Ui.TEXT);
         test.setTypeface(Ui.semibold(this));
-        test.setTextSize(22);
+        test.setTextSize(19);
         test.setBackground(null);
-        test.setPadding(0, dp(14), 0, dp(4));
+        test.setPadding(0, dp(8), 0, dp(8));
+        test.setMaxLines(3);
         test.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         hero.addView(test);
         cta = new Ui.GoldButton(this, "…");
         cta.setOnClickListener(v -> onCta());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.topMargin = dp(8);
+        clp.topMargin = dp(6);
         hero.addView(cta, clp);
-        add(hero, 0);
+        add(hero, 8);
 
-        section("RÉGLAGES");
         LinearLayout nav = card();
         nav.setPadding(0, dp(4), 0, dp(4));
-        navRow(nav, 0xFFFF3D8B, "⌨", "Clavier", this::pageKeyboard, true);
+        navRow(nav, 0xFF636366, "⌨", "Clavier et langues", this::pageKeyboard, true);
         navRow(nav, 0xFF0A84FF, "✓", "Correction et saisie", this::pageTyping, true);
-        navRow(nav, 0xFFFF453A, "♪", "Sons et vibrations", this::pageSounds, true);
-        navRow(nav, 0xFFFF9F0A, "◎", "Globe, micro et emoji", this::pageIcons, false);
-        add(nav, 0);
-
-        section("OUTILS");
-        LinearLayout nav2 = card();
-        nav2.setPadding(0, dp(4), 0, dp(4));
-        navRow(nav2, 0xFFBF5AF2, "文", "Traduction", this::pageTranslate, true);
-        navRow(nav2, 0xFF30D158, "✎", "Mes corrections", this::pageCorrections, true);
-        navRow(nav2, 0xFF64D2FF, "⚡", "Raccourcis", this::pageShortcuts, false);
-        add(nav2, 0);
-
-        section("PLUS");
-        LinearLayout nav3 = card();
-        nav3.setPadding(0, dp(4), 0, dp(4));
-        navRow(nav3, 0xFF5E5CE6, "✦", "Effets et apparence", this::pageEffects, true);
-        navRow(nav3, 0xFFFFD60A, "★", "Easter eggs", this::pageEggs, true);
-        navRow(nav3, 0xFF8E8E93, "⋯", "Données", this::pageData, false);
-        add(nav3, 0);
-
-        TextView ver = text("Clavier " + BuildInfo.VERSION, 12, 0xFF4A4A52, Ui.regular(this));
-        ver.setGravity(Gravity.CENTER);
-        ver.setPadding(0, dp(24), 0, 0);
-        add(ver, 0);
+        navRow(nav, 0xFF30D158, "✎", "Corrections et raccourcis", this::pageCorrections, true);
+        navRow(nav, 0xFFFF453A, "♪", "Sons, vibrations et effets", this::pageSounds, true);
+        navRow(nav, 0xFFFF9F0A, "◎", "Globe, micro et emoji", this::pageIcons, true);
+        navRow(nav, 0xFFBF5AF2, "文", "Traduction", this::pageTranslate, true);
+        navRow(nav, 0xFF8E8E93, "⋯", "Données", this::pageData, false);
+        add(nav, 14);
     }
 
     private static final int REQ_EGG_TOKEN = 5, REQ_EGG_31 = 6;
@@ -233,7 +201,7 @@ public class SettingsActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(18), dp(6), dp(18), dp(48));
-        TextView back = text("‹  Réglages", 17, Ui.GOLD, Ui.semibold(this));
+        TextView back = text("‹  Réglages", 17, Ui.ACCENT, Ui.semibold(this));
         back.setPadding(0, dp(12), dp(20), dp(8));
         back.setOnClickListener(v -> closePage());
         c.addView(back, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -298,6 +266,9 @@ public class SettingsActivity extends Activity {
     private void pageSounds(LinearLayout c) {
         c.addView(rowCard(new String[][]{{"Son des touches", Prefs.SOUND}, {"Vibrations", Prefs.HAPTIC},
                 {"Sons iPhone", Prefs.IOS_SOUND}, {"Vibrations iPhone", Prefs.IOS_HAPTIC}}));
+        label(c, "EFFETS");
+        c.addView(rowCard(new String[][]{{"Effet verre", Prefs.GLASS}, {"Animations", Prefs.ANIMS},
+                {"Frappe intelligente", Prefs.SMART_TOUCH}, {"Secouer pour annuler", Prefs.SHAKE_UNDO}}));
     }
 
     private void pageIcons(LinearLayout c) {
@@ -318,9 +289,15 @@ public class SettingsActivity extends Activity {
     }
 
     private void pageCorrections(LinearLayout c) {
+        label(c, "MES CORRECTIONS");
         c.addView(noteView("Tes fautes habituelles, corrigées automatiquement à l'espace (ex : mas → pas)."));
         corrCard = card();
         c.addView(spaced(corrCard));
+        label(c, "RACCOURCIS");
+        c.addView(rowCard(new String[][]{{"Activer les raccourcis", Prefs.SHORTCUTS}}));
+        c.addView(noteView("Le texte est proposé dans la barre et remplacé à l'espace (ex : allah → الله)."));
+        shortcutCard = card();
+        c.addView(spaced(shortcutCard));
         fillShortcuts();
     }
 
@@ -345,7 +322,7 @@ public class SettingsActivity extends Activity {
     private void pageData(LinearLayout c) {
         LinearLayout data = card();
         data.setPadding(dp(18), dp(4), dp(18), dp(4));
-        TextView mic = link("Autoriser le micro", Ui.GOLD);
+        TextView mic = link("Autoriser le micro", Ui.ACCENT);
         mic.setGravity(Gravity.START);
         mic.setOnClickListener(v -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC));
         data.addView(mic);
@@ -357,7 +334,7 @@ public class SettingsActivity extends Activity {
             toast("Mots appris effacés");
         });
         data.addView(del);
-        TextView crash = link("Copier le rapport de plantage", Ui.GOLD);
+        TextView crash = link("Copier le rapport de plantage", Ui.ACCENT);
         crash.setGravity(Gravity.START);
         crash.setOnClickListener(v -> {
             String log = CrashLog.read(this);

@@ -297,7 +297,7 @@ public class KeyboardView extends View {
             if (y + ih < langTop() || y > keysBottom()) continue;
             boolean cur = langCodes[i].equals(langCurrent);
             tmp.set(10 * d, y + 3 * d, getWidth() - 10 * d, y + ih - 3 * d);
-            fill.setColor(i == langPressed ? t.preview : cur ? 0xFFFF3D8B : t.key);
+            fill.setColor(i == langPressed ? t.preview : cur ? t.accent : t.key);
             c.drawRoundRect(tmp, radius * 1.4f, radius * 1.4f, fill);
             text.setColor(0xFFFFFFFF);
             if (!cur && !t.dark && i != langPressed) text.setColor(t.text);
@@ -383,7 +383,7 @@ public class KeyboardView extends View {
         text.setTextSize(Math.min(14 * d, unit * 0.36f));
         float pw = text.measureText(trLabel) + 26 * d, ph = sugH * 0.62f;
         trPill.rect.set(8 * d, (sugH - ph) / 2, 8 * d + pw, (sugH + ph) / 2);
-        fill.setColor(pKey == trPill && pState != ST_NONE ? 0xFFC72A6B : 0xFFFF3D8B);
+        fill.setColor(pKey == trPill && pState != ST_NONE ? t.special : t.accent);
         c.drawRoundRect(trPill.rect, ph / 2, ph / 2, fill);
         text.setColor(0xFFFFFFFF);
         c.drawText(trLabel, trPill.rect.centerX(), sugH * 0.5f - (text.descent() + text.ascent()) / 2, text);

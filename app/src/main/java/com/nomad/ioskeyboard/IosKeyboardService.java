@@ -231,7 +231,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         emojiSuggest = Prefs.bool(this, Prefs.EMOJI_SUGGEST);
         nextWord = Prefs.bool(this, Prefs.NEXT_WORD);
         grammar = Prefs.bool(this, Prefs.GRAMMAR);
-        easter = Prefs.bool(this, Prefs.EASTER);
+        easter = false;
         keyboard.closeMenu();
         keyboard.quickMenu = Prefs.bool(this, Prefs.QUICK_MENU);
         keyboard.swipeClose = Prefs.bool(this, Prefs.SWIPE_CLOSE);
