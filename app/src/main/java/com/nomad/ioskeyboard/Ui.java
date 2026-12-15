@@ -556,7 +556,8 @@ final class Ui {
         }
 
         @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(MeasureSpec.getSize(w), (int) (56 * d));
+            int hh = MeasureSpec.getMode(h) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(h) : (int) (56 * d);
+            setMeasuredDimension(MeasureSpec.getSize(w), hh);
         }
 
         @Override protected void onDraw(Canvas c) {

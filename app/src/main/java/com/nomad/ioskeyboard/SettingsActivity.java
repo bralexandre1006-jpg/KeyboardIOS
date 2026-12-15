@@ -119,8 +119,9 @@ public class SettingsActivity extends Activity {
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(18), dp(10), dp(18), dp(48));
-        sv.addView(box);
+        box.setPadding(dp(16), dp(10), dp(16), dp(16));
+        sv.setFillViewport(true);
+        sv.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(sv);
         setContentView(root);
         rootView = root;
@@ -170,6 +171,9 @@ public class SettingsActivity extends Activity {
         navRow(nav, 0xFFBF5AF2, "文", "Traduction", this::pageTranslate, true);
         navRow(nav, 0xFF8E8E93, "⋯", "Données", this::pageData, false);
         add(nav, 14);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        nlp.topMargin = dp(14);
+        nav.setLayoutParams(nlp);
     }
 
     private static final int REQ_EGG_TOKEN = 5, REQ_EGG_31 = 6;
@@ -180,7 +184,7 @@ public class SettingsActivity extends Activity {
     private void navRow(LinearLayout parent, int color, String glyph, String label, Page page, boolean sep) {
         Ui.NavRow r = new Ui.NavRow(this, color, glyph, label);
         r.setOnClickListener(v -> openPage(label, page));
-        parent.addView(r);
+        parent.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         if (sep) {
             View line = new View(this);
             line.setBackgroundColor(0xFF26262B);
