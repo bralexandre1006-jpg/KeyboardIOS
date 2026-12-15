@@ -509,10 +509,11 @@ public class SettingsActivity extends Activity {
         boolean selected = cur != null && cur.startsWith(getPackageName() + "/");
         state = !enabled ? 0 : !selected ? 1 : 2;
         if (state == 2) {
-            headerChip.set("Actif", Ui.GREEN, Ui.GREEN_BG, 0);
+            headerChip.setVisibility(View.GONE);
             heroChip.set("PRÊT", Ui.GREEN, Ui.GREEN_BG, Ui.GREEN);
             cta.setLabel("Tester le clavier");
         } else {
+            headerChip.setVisibility(View.VISIBLE);
             headerChip.set(state == 0 ? "Inactif" : "À choisir", Ui.ORANGE, Ui.ORANGE_BG, 0);
             heroChip.set(state == 0 ? "ÉTAPE 1/2" : "ÉTAPE 2/2", Ui.ORANGE, Ui.ORANGE_BG, Ui.ORANGE);
             cta.setLabel(state == 0 ? "Activer le clavier" : "Choisir le clavier");
