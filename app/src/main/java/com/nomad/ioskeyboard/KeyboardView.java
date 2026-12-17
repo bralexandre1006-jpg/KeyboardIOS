@@ -1592,7 +1592,7 @@ public class KeyboardView extends View {
 
     private final Runnable returnMenu = () -> {
         if (pState != ST_PRESS || pKey == null || pKey.type != Key.RETURN) return;
-        if (sendLangs.length == 0) return;
+        if (sendLangs.length == 0) sendLangs = new String[]{"en", "he", "tr"};
         int n = Math.min(sendLangs.length, 7);
         MIC_ITEMS = new String[n];
         micActions = new int[n];
