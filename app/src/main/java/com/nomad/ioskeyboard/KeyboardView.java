@@ -248,7 +248,7 @@ public class KeyboardView extends View {
     private String builtIconPos = "top";
     private final Key iconGlobe = new Key(Key.GLOBE, "", "", 1f), iconMic = new Key(Key.MIC, "", "", 1f),
             iconTr = new Key(Key.TRANSLATE, "", "", 1f), trPill = new Key(Key.TR_PILL, "", "", 1f), trTextKey = new Key(Key.TR_TEXT, "", "", 1f);
-    boolean showTrIcon, trEmoji, trReturn, micTr, micHe;
+    boolean showTrIcon, trEmoji, trReturn, fixReturn, micTr, micHe;
     private boolean trActive;
     String[] sendLangs = new String[0];
     private float listAnim = 1f;
@@ -1538,7 +1538,7 @@ public class KeyboardView extends View {
                 break;
             case Key.RETURN:
                 pState = ST_PRESS;
-                if (trReturn) handler.postDelayed(returnMenu, 450);
+                if (trReturn || fixReturn) handler.postDelayed(returnMenu, 450);
                 break;
             default:
                 pState = ST_PRESS;
@@ -1586,7 +1586,7 @@ public class KeyboardView extends View {
 
     private final Runnable returnMenu = () -> {
         if (pState != ST_PRESS || pKey == null || pKey.type != Key.RETURN) return;
-        int n = Math.min(sendLangs.length, 7);
+        int n = trReturn ? Math.min(sendLangs.length, 7) : 0;
         MIC_ITEMS = new String[n + 1];
         micActions = new int[n + 1];
         MIC_ITEMS[0] = "Corriger"; micActions[0] = 29;

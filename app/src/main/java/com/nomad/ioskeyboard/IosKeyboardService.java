@@ -281,6 +281,7 @@ public class IosKeyboardService extends InputMethodService implements KeyboardVi
         keyboard.showTrIcon = Prefs.bool(this, Prefs.TR_BAR) && suggest;
         keyboard.trEmoji = Prefs.bool(this, Prefs.TR_EMOJI) && suggest;
         keyboard.trReturn = Prefs.bool(this, Prefs.TR_RETURN) && suggest;
+        keyboard.fixReturn = !password && !numeric;
         keyboard.micTr = Prefs.bool(this, Prefs.KB_TR);
         keyboard.micHe = Prefs.bool(this, Prefs.KB_HE);
         Translate.online = Prefs.bool(this, Prefs.TR_ONLINE);
